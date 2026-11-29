@@ -13022,54 +13022,73 @@ footer{border-top-color:var(--ot-gold-line)!important;color:#788aa5!important}
 })();
 
 </script>
+<script id="ochi-auth-click-repair-7272">
+/* OchiTracker Phase 7.27.2 — direct, idempotent authentication button binding.
+   Keeps the original Supabase auth functions and database policies unchanged. */
+(function(){
+  'use strict';
+  let bound = false;
+  function showMessage(message, isError){
+    const node = document.getElementById('ochiGateMessage');
+    if(node){
+      node.textContent = message;
+      node.style.color = isError ? '#ffb4b4' : '#b9d8ff';
+      node.style.borderColor = isError ? 'rgba(255,100,100,.35)' : 'rgba(88,166,255,.22)';
+      node.style.background = isError ? 'rgba(255,70,70,.10)' : 'rgba(88,166,255,.08)';
+    }
+  }
+  function bindAuthButtons(){
+    if(bound) return;
+    const gate = document.getElementById('ochiAuthGate');
+    if(!gate) return;
+    const buttons = gate.querySelectorAll('.ochi-gate-actions button');
+    if(buttons.length < 3){
+      showMessage('Sign-in controls could not initialize. Please reload OchiTracker.', true);
+      return;
+    }
+    const actions = [
+      {button:buttons[0], run:()=>signInOchiAccount(), label:'Sign in'},
+      {button:buttons[1], run:()=>signUpOchiAccount(), label:'Create account'},
+      {button:buttons[2], run:()=>resetOchiPassword(), label:'Password reset'}
+    ];
+    for(const item of actions){
+      item.button.removeAttribute('onclick');
+      item.button.type = 'button';
+      item.button.addEventListener('click', async function(event){
+        event.preventDefault();
+        event.stopPropagation();
+        if(item.button.dataset.ochiBusy === '1') return;
+        item.button.dataset.ochiBusy = '1';
+        const originalText = item.button.textContent;
+        item.button.disabled = true;
+        try{
+          await item.run();
+        }catch(error){
+          showMessage(item.label+' failed: '+(error && error.message ? error.message : 'Unknown error'), true);
+        }finally{
+          item.button.disabled = false;
+          item.button.dataset.ochiBusy = '0';
+          item.button.textContent = originalText;
+        }
+      }, false);
+    }
+    bound = true;
+    if(typeof OCHI_SUPABASE !== 'undefined' && OCHI_SUPABASE){
+      showMessage('Secure sign-in is ready. Enter your details to continue.', false);
+    }
+  }
+  if(document.readyState === 'loading'){
+    document.addEventListener('DOMContentLoaded', bindAuthButtons, {once:true});
+  }else{
+    bindAuthButtons();
+  }
+  window.addEventListener('load', bindAuthButtons, {once:true});
+  // Retry after the app's asynchronous auth initialization without polling or timers.
+  document.addEventListener('ochi-auth-ready', bindAuthButtons);
+})();
+</script>
 </body>
 </html>
 
 
-<script>
-/* OchiTracker Phase 7.27.1 — explicit authentication button binding.
-   Keeps the existing Supabase authentication routines and viewer security layer.
-   This capture-phase handler guarantees the login gate buttons call the intended
-   routines and display failures on the gate itself. */
-(function(){
-  'use strict';
-  function showGateError(message){
-    const el=document.getElementById('ochiGateMessage');
-    if(el){
-      el.textContent=message;
-      el.style.color='#ffb4b4';
-      el.style.borderColor='rgba(255,100,100,.35)';
-      el.style.background='rgba(255,70,70,.10)';
-    }
-  }
-  // Explicitly expose the existing top-level handlers for inline and mobile UI calls.
-  try{
-    if(typeof signInOchiAccount==='function') window.signInOchiAccount=signInOchiAccount;
-    if(typeof signUpOchiAccount==='function') window.signUpOchiAccount=signUpOchiAccount;
-    if(typeof resetOchiPassword==='function') window.resetOchiPassword=resetOchiPassword;
-  }catch(error){ showGateError('Authentication controls could not initialize: '+(error?.message||'unknown error')); }
 
-  document.addEventListener('click',function(event){
-    const button=event.target && event.target.closest ? event.target.closest('#ochiAuthGate .ochi-gate-actions button, #ochiAccountSignedOut .account-actions button') : null;
-    if(!button)return;
-    const inline=button.getAttribute('onclick')||'';
-    const action=inline.includes('signUpOchiAccount')?'signUpOchiAccount':
-      inline.includes('signInOchiAccount')?'signInOchiAccount':
-      inline.includes('resetOchiPassword')?'resetOchiPassword':null;
-    if(!action)return;
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    const handler=window[action];
-    if(typeof handler!=='function'){
-      showGateError('The '+(action==='signUpOchiAccount'?'account creation':action==='signInOchiAccount'?'sign-in':'password reset')+' function is unavailable. Reload OchiTracker and try again.');
-      return;
-    }
-    try{
-      const result=handler();
-      if(result && typeof result.catch==='function') result.catch(error=>showGateError('Authentication action failed: '+(error?.message||'unknown error')));
-    }catch(error){
-      showGateError('Authentication action failed: '+(error?.message||'unknown error'));
-    }
-  },true);
-})();
-</script>
