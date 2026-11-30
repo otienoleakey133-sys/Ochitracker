@@ -11094,6 +11094,31 @@ function ochiCloudFlatten(value,prefix='',out={}){
   }else out[prefix]=value;
   return out;
 }
+/* Phase 7.27.3 — legacy-schema-aware, read-only integrity comparison.
+   Missing optional management fields in older cloud records are treated as
+   compatible ONLY when the local value is the known empty/default placeholder.
+   Non-default values (for example managementStatus: "Reviewed") remain real
+   conflicts and continue to block transfer. This function performs no writes. */
+const OCHI_LEGACY_MISSING_DEFAULTS = Object.freeze({
+  exitType: "Not recorded",
+  movedToBE: "Not recorded",
+  beTriggerR: 0,
+  partialTaken: "Not recorded",
+  manualExit: "Not recorded",
+  exitReason: "Not recorded",
+  plannedTPR: 0,
+  mfeR: 0,
+  maeR: 0,
+  tpReachedAfterManual: "Unknown",
+  managementGrade: "Not rated",
+  managementNotes: "",
+  managementUpdatedAt: ""
+});
+function isOchiLegacyDefaultOmission(path,localValue,cloudValue){
+  if(cloudValue!==undefined) return false;
+  if(!Object.prototype.hasOwnProperty.call(OCHI_LEGACY_MISSING_DEFAULTS,path)) return false;
+  return ochiCloudCanonicalValue(localValue)===ochiCloudCanonicalValue(OCHI_LEGACY_MISSING_DEFAULTS[path]);
+}
 function compareOchiCloudTradeContent(localRows,cloudRows){
   const localMap=new Map(localRows.map(t=>[String(t.id),t]));
   const results=[];
@@ -11105,12 +11130,20 @@ function compareOchiCloudTradeContent(localRows,cloudRows){
     const lf=ochiCloudFlatten(local), cf=ochiCloudFlatten(cloud);
     const paths=[...new Set([...Object.keys(lf),...Object.keys(cf)])].sort();
     const differences=[];
+    const compatibleMissing=[];
     paths.forEach(path=>{
-      const lv=Object.prototype.hasOwnProperty.call(lf,path)?lf[path]:undefined;
-      const cv=Object.prototype.hasOwnProperty.call(cf,path)?cf[path]:undefined;
-      if(ochiCloudCanonicalValue(lv)!==ochiCloudCanonicalValue(cv)) differences.push({path,local:lv,cloud:cv});
+      const hasLocal=Object.prototype.hasOwnProperty.call(lf,path);
+      const hasCloud=Object.prototype.hasOwnProperty.call(cf,path);
+      const lv=hasLocal?lf[path]:undefined;
+      const cv=hasCloud?cf[path]:undefined;
+      if(ochiCloudCanonicalValue(lv)===ochiCloudCanonicalValue(cv)) return;
+      if(hasLocal && !hasCloud && isOchiLegacyDefaultOmission(path,lv,cv)){
+        compatibleMissing.push({path,local:lv});
+        return;
+      }
+      differences.push({path,local:lv,cloud:cv});
     });
-    results.push({id,differences});
+    results.push({id,differences,compatibleMissing});
   });
   return results;
 }
@@ -11152,14 +11185,23 @@ function renderOchiCloudDifferenceReport(localOnly,cloudOnly,integrity){
     const heading=document.createElement('h4');heading.textContent='Read-only trade content integrity';integrityBody.appendChild(heading);
     const differing=integrity.filter(x=>x.differences.length>0);
     const identical=integrity.length-differing.length;
+    const compatibleCount=integrity.reduce((n,x)=>n+(x.compatibleMissing?.length||0),0);
     const summary=document.createElement('p');
-    summary.textContent=`Compared ${integrity.length} shared trade records · Identical fields: ${identical} · Records with differences: ${differing.length} · Total differing fields: ${differing.reduce((n,x)=>n+x.differences.length,0)}. Comparison uses local trade objects against Supabase trade_data only; Supabase wrapper IDs/timestamps are excluded. No records were changed.`;
+    summary.textContent=`Compared ${integrity.length} shared trade records · Identical records: ${identical} · Records with meaningful differences: ${differing.length} · Meaningful differing fields: ${differing.reduce((n,x)=>n+x.differences.length,0)} · Legacy-default fields safely recognized as omitted: ${compatibleCount}. Comparison uses local trade objects against Supabase trade_data only; Supabase wrapper IDs/timestamps are excluded. No records were changed.`;
     integrityBody.appendChild(summary);
-    if(!differing.length){const ok=document.createElement('p');ok.textContent='All shared trade records have identical stored trade fields.';ok.style.color='#8de0ad';integrityBody.appendChild(ok);}
-    differing.forEach(item=>{
+    const compatibilityNote=document.createElement('p');
+    compatibilityNote.textContent='Legacy compatibility rule: a missing older-schema field is treated as equivalent only when the local value is an explicitly recognized empty/default placeholder. Missing or different meaningful values remain conflicts and continue to block transfers.';
+    compatibilityNote.style.color='#b9d8ff';
+    integrityBody.appendChild(compatibilityNote);
+    if(!differing.length){const ok=document.createElement('p');ok.textContent='All shared trade records match after safe legacy-default compatibility checks.';ok.style.color='#8de0ad';integrityBody.appendChild(ok);}
+    integrity.forEach(item=>{
+      if(!item.differences.length && !(item.compatibleMissing||[]).length) return;
       const details=document.createElement('details');details.style.margin='8px 0';
-      const summaryEl=document.createElement('summary');summaryEl.textContent=`Trade ${item.id} · ${item.differences.length} field difference(s)`;summaryEl.style.cursor='pointer';summaryEl.style.color='#ffd98a';details.appendChild(summaryEl);
-      const pre=document.createElement('pre');pre.textContent=item.differences.map(d=>`${d.path}\n  Local: ${d.local===undefined?'[MISSING]':JSON.stringify(d.local)}\n  Supabase: ${d.cloud===undefined?'[MISSING]':JSON.stringify(d.cloud)}`).join('\n\n');
+      const summaryEl=document.createElement('summary');summaryEl.textContent=`Trade ${item.id} · ${item.differences.length} meaningful difference(s) · ${(item.compatibleMissing||[]).length} compatible legacy omission(s)`;summaryEl.style.cursor='pointer';summaryEl.style.color=item.differences.length?'#ffd98a':'#8de0ad';details.appendChild(summaryEl);
+      const sections=[];
+      if(item.differences.length) sections.push('MEANINGFUL DIFFERENCES\n'+item.differences.map(d=>`${d.path}\n  Local: ${d.local===undefined?'[MISSING]':JSON.stringify(d.local)}\n  Supabase: ${d.cloud===undefined?'[MISSING]':JSON.stringify(d.cloud)}`).join('\n\n'));
+      if((item.compatibleMissing||[]).length) sections.push('COMPATIBLE LEGACY DEFAULTS (not treated as conflicts)\n'+item.compatibleMissing.map(d=>`${d.path}\n  Local default: ${JSON.stringify(d.local)}\n  Supabase: [field absent in older record]`).join('\n\n'));
+      const pre=document.createElement('pre');pre.textContent=sections.join('\n\n');
       pre.style.whiteSpace='pre-wrap';pre.style.overflowWrap='anywhere';pre.style.padding='9px';pre.style.background='#071321';pre.style.border='1px solid #31516d';pre.style.borderRadius='7px';pre.style.fontSize='10px';pre.style.color='#d9e8f8';details.appendChild(pre);integrityBody.appendChild(details);
     });
   }
@@ -13087,6 +13129,7 @@ footer{border-top-color:var(--ot-gold-line)!important;color:#788aa5!important}
   document.addEventListener('ochi-auth-ready', bindAuthButtons);
 })();
 </script>
+<!-- OchiTracker Phase 7.27.3: legacy-schema-aware read-only integrity comparison -->
 </body>
 </html>
 
