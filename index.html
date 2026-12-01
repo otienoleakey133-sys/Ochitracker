@@ -13276,6 +13276,232 @@ footer{border-top-color:var(--ot-gold-line)!important;color:#788aa5!important}
 })();
 </script>
 
+
+<!-- ============================================================
+     OCHITRACKER PHASE 2.2 — PRIVATE TRADER PROFILE & CONSENT
+     Additive interface. Does not alter trades or sync behaviour.
+============================================================ -->
+<style id="ochi-phase22-styles">
+#ochiPhase22Panel{margin:18px 0;padding:18px;border:1px solid rgba(77,163,255,.25);border-radius:18px;background:linear-gradient(145deg,rgba(13,27,44,.98),rgba(9,20,33,.98));box-shadow:0 8px 24px rgba(0,0,0,.18)}
+#ochiPhase22Panel .p22-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+#ochiPhase22Panel h3{margin:0;font-size:19px}
+#ochiPhase22Panel .p22-muted{color:#8ca2ba;font-size:12px;line-height:1.55;margin-top:5px}
+#ochiPhase22Panel .p22-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:15px}
+#ochiPhase22Panel .p22-field,#ochiPhase22Panel .p22-consent{padding:13px;border:1px solid #1b354e;border-radius:12px;background:#091725;min-width:0}
+#ochiPhase22Panel label{display:block;color:#9bb0c5;font-size:11px;font-weight:750;margin-bottom:6px}
+#ochiPhase22Panel input[type=text],#ochiPhase22Panel select{width:100%;border:1px solid #29445f;background:#071421;color:#edf4fc;border-radius:9px;padding:11px 12px}
+#ochiPhase22Panel .p22-consents{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}
+#ochiPhase22Panel .p22-consent{display:flex;align-items:flex-start;gap:10px}
+#ochiPhase22Panel .p22-consent input{width:18px;height:18px;flex:0 0 auto;margin:1px 0 0;accent-color:#2188ff}
+#ochiPhase22Panel .p22-consent label{margin:0;color:#dce8f4;font-size:12px;line-height:1.4}
+#ochiPhase22Panel .p22-consent small{display:block;color:#8298ae;font-size:10px;font-weight:400;margin-top:3px;line-height:1.45}
+#ochiPhase22Panel .p22-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}
+#ochiPhase22Panel .p22-actions button{width:auto}
+#ochiPhase22Panel .p22-status{margin-top:12px;padding:11px 12px;border:1px solid rgba(77,163,255,.18);border-radius:10px;background:rgba(77,163,255,.06);color:#b9d8ff;font-size:12px;line-height:1.5}
+#ochiPhase22Panel .p22-status.error{border-color:rgba(255,104,116,.3);background:rgba(255,104,116,.07);color:#ffb4ba}
+#ochiPhase22Panel .p22-status.success{border-color:rgba(67,209,125,.25);background:rgba(67,209,125,.06);color:#9be7b8}
+#ochiPhase22Panel .p22-private-note{margin-top:12px;padding:11px 12px;border-radius:10px;background:rgba(242,200,97,.06);border:1px solid rgba(242,200,97,.18);color:#d9c58e;font-size:11px;line-height:1.55}
+@media(max-width:650px){#ochiPhase22Panel{padding:14px}#ochiPhase22Panel .p22-grid,#ochiPhase22Panel .p22-consents{grid-template-columns:1fr}}
+</style>
+<section id="ochiPhase22Panel" aria-labelledby="ochiPhase22Title">
+  <div class="p22-head">
+    <div>
+      <h3 id="ochiPhase22Title">🌐 Trader Identity & Participation</h3>
+      <div class="p22-muted">Phase 2.2 · Your profile is private by default. Every participation purpose requires a separate, voluntary decision.</div>
+    </div>
+    <span class="phase-badge">PRIVATE BY DEFAULT</span>
+  </div>
+  <div class="p22-grid">
+    <div class="p22-field">
+      <label for="ochiP22DisplayName">Trader display name</label>
+      <input id="ochiP22DisplayName" type="text" maxlength="80" autocomplete="nickname" placeholder="Choose a display name">
+    </div>
+    <div class="p22-field">
+      <label for="ochiP22Country">Country (optional; selected by you)</label>
+      <select id="ochiP22Country" disabled>
+        <option value="">Loading country reference…</option>
+      </select>
+      <div class="p22-muted" id="ochiP22CountryNote">Country is never inferred from your location.</div>
+    </div>
+    <div class="p22-field">
+      <label for="ochiP22Visibility">Profile visibility preference</label>
+      <select id="ochiP22Visibility">
+        <option value="private">Private (default)</option>
+        <option value="public">Public preference (not published in this phase)</option>
+      </select>
+      <div class="p22-muted">Selecting public here does not make your profile publicly readable. Public publication requires a later, separately secured release.</div>
+    </div>
+    <div class="p22-field">
+      <label>Participation status</label>
+      <div class="p22-muted" id="ochiP22Summary">Sign in to manage your profile and permissions.</div>
+    </div>
+  </div>
+  <div style="margin-top:17px;font-weight:850;color:#dce8f4;font-size:13px">Separate voluntary permissions</div>
+  <div class="p22-muted">Leave every box unchecked to remain private and excluded. You can withdraw a permission later.</div>
+  <div class="p22-consents">
+    <div class="p22-consent"><input type="checkbox" id="ochiP22ConsentGlobal"><label for="ochiP22ConsentGlobal">Global aggregate analytics<small>Allow eligible, de-identified performance metrics to contribute to global aggregate analytics.</small></label></div>
+    <div class="p22-consent"><input type="checkbox" id="ochiP22ConsentCountry"><label for="ochiP22ConsentCountry">Country rankings<small>Allow participation in country-level rankings using the country you voluntarily select.</small></label></div>
+    <div class="p22-consent"><input type="checkbox" id="ochiP22ConsentContinent"><label for="ochiP22ConsentContinent">Continental rankings<small>Allow participation in rankings for the continent associated with your selected country.</small></label></div>
+    <div class="p22-consent"><input type="checkbox" id="ochiP22ConsentPublicProfile"><label for="ochiP22ConsentPublicProfile">Public profile<small>Give permission for a future public trader profile. No public profile is published by this interface.</small></label></div>
+    <div class="p22-consent"><input type="checkbox" id="ochiP22ConsentStrategies"><label for="ochiP22ConsentStrategies">Public strategies<small>Give permission for separately selected strategies to be considered for future public sharing.</small></label></div>
+    <div class="p22-consent"><input type="checkbox" id="ochiP22ConsentInstitution"><label for="ochiP22ConsentInstitution">Institutional participation<small>Allow future institutional participation workflows, subject to institution verification and further disclosure.</small></label></div>
+  </div>
+  <div class="p22-private-note"><strong>Privacy boundary:</strong> These controls record your preferences only. This phase does not create public leaderboards, expose profiles, publish strategies, or send trade records into an analytics pipeline. Consent withdrawal records a new event and must be respected by future processing.</div>
+  <div class="p22-actions">
+    <button type="button" class="success" id="ochiP22SaveProfile">Save profile</button>
+    <button type="button" id="ochiP22SaveConsent">Save participation choices</button>
+    <button type="button" class="secondary" id="ochiP22Refresh">Refresh from database</button>
+  </div>
+  <div class="p22-status" id="ochiP22Status" role="status" aria-live="polite">Waiting for secure account connection.</div>
+</section>
+<script id="ochi-phase22-controller">
+(function(){
+  'use strict';
+  const POLICY_VERSION = '2.1';
+  const purposes = [
+    ['global_aggregate','ochiP22ConsentGlobal'],
+    ['country_rankings','ochiP22ConsentCountry'],
+    ['continental_rankings','ochiP22ConsentContinent'],
+    ['public_profile','ochiP22ConsentPublicProfile'],
+    ['public_strategies','ochiP22ConsentStrategies'],
+    ['institutional_participation','ochiP22ConsentInstitution']
+  ];
+  const $ = id => document.getElementById(id);
+  const status = (message,kind='') => {
+    const el=$('ochiP22Status'); if(!el)return;
+    el.textContent=message; el.className='p22-status'+(kind?' '+kind:'');
+  };
+  function client(){
+    if(typeof OCHI_SUPABASE==='undefined'||!OCHI_SUPABASE)throw new Error('Supabase is not ready. Sign in and try again.');
+    return OCHI_SUPABASE;
+  }
+  async function activeUser(){
+    const sb=client();
+    const {data,error}=await sb.auth.getSession();
+    if(error)throw error;
+    const user=data?.session?.user;
+    if(!user?.id)throw new Error('Please sign in before managing your trader profile.');
+    if(typeof getOchiAuthUser==='function'){
+      const account=getOchiAuthUser();
+      if(!account?.userId||account.userId!==user.id)throw new Error('The displayed account does not match the active Supabase session.');
+    }
+    if(window.OCHI_VIEWER_MODE)throw new Error('Read-only viewer accounts cannot edit trader profiles or consent.');
+    return user;
+  }
+  async function loadCountries(sb){
+    const select=$('ochiP22Country');
+    const {data,error}=await sb.from('country_reference')
+      .select('country_code,country_name,continent_code')
+      .eq('is_active',true).order('country_name');
+    if(error)throw error;
+    const previous=select.value;
+    select.innerHTML='<option value="">No country selected</option>';
+    (data||[]).forEach(row=>{
+      const option=document.createElement('option');
+      option.value=row.country_code;
+      option.textContent=row.country_name+' ('+row.continent_code+')';
+      select.appendChild(option);
+    });
+    select.disabled=false;
+    if(previous)select.value=previous;
+    $('ochiP22CountryNote').textContent=(data||[]).length
+      ? 'Choose your country voluntarily. It is not inferred from your location.'
+      : 'Country list is not populated yet. You can save your private profile without selecting a country.';
+  }
+  async function loadState(){
+    try{
+      const sb=client(), user=await activeUser();
+      status('Loading your private profile and consent history…');
+      await loadCountries(sb);
+      const [{data:profile,error:profileError},{data:events,error:eventError}]=await Promise.all([
+        sb.from('trader_profiles').select('display_name,country_code,profile_visibility').eq('user_id',user.id).maybeSingle(),
+        sb.from('trader_consent_events').select('purpose,granted,created_at,id').eq('user_id',user.id).order('created_at',{ascending:true}).order('id',{ascending:true})
+      ]);
+      if(profileError)throw profileError;
+      if(eventError)throw eventError;
+      $('ochiP22DisplayName').value=profile?.display_name||'';
+      $('ochiP22Country').value=profile?.country_code||'';
+      $('ochiP22Visibility').value=profile?.profile_visibility||'private';
+      const latest={};
+      (events||[]).forEach(event=>{latest[event.purpose]=event.granted===true;});
+      purposes.forEach(([purpose,id])=>{$(id).checked=latest[purpose]===true;});
+      const enabled=purposes.filter(([purpose])=>latest[purpose]===true).length;
+      $('ochiP22Summary').textContent=enabled+' of 6 participation permissions currently granted. Profile visibility: '+(profile?.profile_visibility||'private')+'.';
+      status('Profile and consent history loaded. No data was changed.','success');
+    }catch(error){
+      status(error?.message||'Could not load profile and consent history.', 'error');
+    }
+  }
+  async function saveProfile(){
+    const button=$('ochiP22SaveProfile');
+    try{
+      button.disabled=true;
+      const sb=client(),user=await activeUser();
+      const displayName=String($('ochiP22DisplayName').value||'').trim().slice(0,80);
+      const countryCode=$('ochiP22Country').value||null;
+      const visibility=$('ochiP22Visibility').value==='public'?'public':'private';
+      status('Saving your profile…');
+      const {error}=await sb.from('trader_profiles').upsert({
+        user_id:user.id,
+        display_name:displayName||null,
+        country_code:countryCode,
+        profile_visibility:visibility
+      },{onConflict:'user_id'});
+      if(error)throw error;
+      status('Profile saved. It remains owner-only under the current RLS policies; no public profile was published.','success');
+      await loadState();
+    }catch(error){status(error?.message||'Profile could not be saved.','error');}
+    finally{button.disabled=false;}
+  }
+  async function saveConsents(){
+    const button=$('ochiP22SaveConsent');
+    try{
+      button.disabled=true;
+      const sb=client(),user=await activeUser();
+      status('Checking your latest recorded permissions…');
+      const {data:events,error}=await sb.from('trader_consent_events')
+        .select('purpose,granted,created_at,id').eq('user_id',user.id)
+        .order('created_at',{ascending:true}).order('id',{ascending:true});
+      if(error)throw error;
+      const latest={};
+      (events||[]).forEach(event=>{latest[event.purpose]=event.granted===true;});
+      const changes=purposes.map(([purpose,id])=>({purpose,granted:$(id).checked}))
+        .filter(item=>latest[item.purpose]!==item.granted);
+      if(!changes.length){status('No permission changes detected. No consent events were added.','success');return;}
+      const rows=changes.map(item=>({
+        user_id:user.id,purpose:item.purpose,granted:item.granted,policy_version:POLICY_VERSION
+      }));
+      const {error:insertError}=await sb.from('trader_consent_events').insert(rows);
+      if(insertError)throw insertError;
+      const granted=changes.filter(x=>x.granted).length;
+      const withdrawn=changes.length-granted;
+      status('Consent history updated: '+granted+' permission(s) granted and '+withdrawn+' withdrawn. New events were appended; previous events were not edited.','success');
+      await loadState();
+    }catch(error){status(error?.message||'Participation choices could not be saved.','error');}
+    finally{button.disabled=false;}
+  }
+  function init(){
+    if(!$('ochiPhase22Panel'))return;
+    $('ochiP22SaveProfile').addEventListener('click',saveProfile);
+    $('ochiP22SaveConsent').addEventListener('click',saveConsents);
+    $('ochiP22Refresh').addEventListener('click',loadState);
+    purposes.forEach(([,id])=>$(id).addEventListener('change',()=>{
+      status('You have unsaved permission changes. They take effect only after you save them.');
+    }));
+    const prior=window.renderOchiAccount;
+    if(typeof prior==='function'&&!prior.__phase22Wrapped){
+      const wrapped=function(){const result=prior.apply(this,arguments);loadState();return result;};
+      wrapped.__phase22Wrapped=true;window.renderOchiAccount=wrapped;
+    }
+    const priorAuth=window.addEventListener;
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden&&typeof OCHI_SUPABASE!=='undefined'&&OCHI_SUPABASE)loadState();});
+    loadState();
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});
+  else init();
+})();
+</script>
+
 </body>
 </html>
 
