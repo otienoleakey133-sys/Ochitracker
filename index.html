@@ -13130,6 +13130,152 @@ footer{border-top-color:var(--ot-gold-line)!important;color:#788aa5!important}
 })();
 </script>
 <!-- OchiTracker Phase 7.27.3: legacy-schema-aware read-only integrity comparison -->
+
+<script id="ochi-management-status-conflict-repair-7274">
+/* OchiTracker Phase 7.27.4 — single-field, owner-only repair.
+   This does not weaken additive-only transfers. It calls a narrowly scoped
+   SECURITY INVOKER RPC which may set managementStatus only when it is absent. */
+(function(){
+  'use strict';
+  const TARGET_TRADE_ID = '1796032910339';
+  const EXPECTED_STATUS = 'Reviewed';
+  const BUTTON_ID = 'ochiRepairManagementStatusBtn';
+  let busy = false;
+
+  function ownerSessionMatches(userId){
+    return !!userId &&
+      !!window.OCHI_PUBLISHED_OWNER_ID &&
+      userId === window.OCHI_PUBLISHED_OWNER_ID &&
+      !window.OCHI_VIEWER_MODE;
+  }
+
+  function getRepairEvidence(snapshot){
+    if(!snapshot || !snapshot.user || !ownerSessionMatches(snapshot.user.id)) {
+      throw new Error('Sign in with the OchiTracker owner account before repairing this record.');
+    }
+    const local = snapshot.local.find(t => String(t && t.id) === TARGET_TRADE_ID);
+    const cloudRow = snapshot.rows.find(r =>
+      String(r && r.trade_data && r.trade_data.id) === TARGET_TRADE_ID
+    );
+    const integrity = snapshot.integrity.find(x => String(x.id) === TARGET_TRADE_ID);
+    if(!local || !cloudRow || !integrity) {
+      throw new Error('The target trade is not present in both stores. No change was made.');
+    }
+    if(String(local.managementStatus || '') !== EXPECTED_STATUS) {
+      throw new Error('The local record no longer confirms managementStatus = Reviewed. No change was made.');
+    }
+    if(Object.prototype.hasOwnProperty.call(cloudRow.trade_data || {}, 'managementStatus')) {
+      throw new Error('The cloud record now contains managementStatus. The expected missing-field condition no longer exists. No change was made.');
+    }
+    if(integrity.differences.length !== 1 ||
+       integrity.differences[0].path !== 'managementStatus' ||
+       integrity.differences[0].cloud !== undefined ||
+       integrity.differences[0].local !== EXPECTED_STATUS) {
+      throw new Error('The integrity report no longer shows exactly the approved managementStatus-only difference. No change was made.');
+    }
+    if(!cloudRow.id) throw new Error('The Supabase row identifier is missing. No change was made.');
+    return { local, cloudRow };
+  }
+
+  function ensureRepairControl(){
+    const host = document.getElementById('ochiCloudSafeSyncActions');
+    if(!host || document.getElementById(BUTTON_ID)) return;
+    const wrap = document.createElement('div');
+    wrap.id = 'ochiManagementRepairControl';
+    wrap.style.cssText = 'margin-top:12px;padding:11px;border:1px solid rgba(242,200,97,.28);border-radius:10px;background:rgba(70,48,8,.18)';
+    const note = document.createElement('p');
+    note.style.cssText = 'margin:0 0 9px;font-size:11px;line-height:1.5;color:#e5d29b';
+    note.textContent = 'One-record repair · only trade 1796032910339 · only the missing managementStatus field. Requires the one-time, owner-scoped SQL RPC setup.';
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.id = BUTTON_ID;
+    button.className = 'sync-btn secondary';
+    button.textContent = 'Repair verified managementStatus field';
+    button.addEventListener('click', runRepair);
+    wrap.append(note, button);
+    host.appendChild(wrap);
+  }
+
+  async function runRepair(){
+    const button = document.getElementById(BUTTON_ID);
+    if(busy) return;
+    busy = true;
+    if(button){ button.disabled = true; button.textContent = 'Verifying exact record…'; }
+    try{
+      if(window.OCHI_VIEWER_MODE) throw new Error('Viewer accounts cannot repair owner records.');
+      if(typeof OCHI_SUPABASE === 'undefined' || !OCHI_SUPABASE) throw new Error('Supabase client is not ready.');
+      const {data:sessionData,error:sessionError} = await OCHI_SUPABASE.auth.getSession();
+      if(sessionError) throw sessionError;
+      const user = sessionData && sessionData.session && sessionData.session.user;
+      if(!user || !ownerSessionMatches(user.id)) throw new Error('The active session is not the verified owner account.');
+
+      const snapshot = await getOchiCloudTransferSnapshot();
+      const evidence = getRepairEvidence(snapshot);
+      const approved = window.confirm(
+        'Confirm the narrowly scoped repair?\n\n' +
+        'Trade ID: ' + TARGET_TRADE_ID + '\n' +
+        'Field: managementStatus\n' +
+        'Current cloud value: MISSING\n' +
+        'Verified local value: Reviewed\n\n' +
+        'Only this missing JSON field will be added to this one Supabase row. ' +
+        'No other trade fields or records will be changed.'
+      );
+      if(!approved) return;
+
+      if(button) button.textContent = 'Applying one-field repair…';
+      const {data,error} = await OCHI_SUPABASE.rpc(
+        'ochi_repair_trade_management_status',
+        {
+          p_row_id: String(evidence.cloudRow.id),
+          p_trade_id: TARGET_TRADE_ID,
+          p_expected_status: EXPECTED_STATUS
+        }
+      );
+      if(error) throw error;
+      if(Number(data) !== 1) throw new Error('The repair RPC did not confirm exactly one updated row.');
+
+      if(typeof previewOchiCloudMerge === 'function') {
+        await previewOchiCloudMerge();
+      }
+      setOchiSyncMessage(
+        'ONE-FIELD REPAIR APPLIED · Trade ' + TARGET_TRADE_ID +
+        ' now has managementStatus = Reviewed in Supabase. A fresh read-only comparison has been requested; verify that the conflict count is zero.',
+        false
+      );
+    }catch(error){
+      const message = error && error.message ? error.message : 'Unknown repair error';
+      if(typeof setOchiSyncMessage === 'function') {
+        setOchiSyncMessage('MANAGEMENT STATUS REPAIR NOT COMPLETED · ' + message + ' No other records were intentionally changed.', true);
+      }
+    }finally{
+      busy = false;
+      if(button){ button.disabled = false; button.textContent = 'Repair verified managementStatus field'; }
+    }
+  }
+
+  function init(){
+    ensureRepairControl();
+    const originalPreview = window.previewOchiCloudMerge;
+    if(typeof originalPreview === 'function' && !originalPreview.__ochiRepairWrapped){
+      const wrapped = async function(){
+        const result = await originalPreview.apply(this, arguments);
+        ensureRepairControl();
+        return result;
+      };
+      wrapped.__ochiRepairWrapped = true;
+      window.previewOchiCloudMerge = wrapped;
+    }
+  }
+
+  if(document.readyState === 'loading'){
+    document.addEventListener('DOMContentLoaded', init, {once:true});
+  }else{
+    init();
+  }
+  window.addEventListener('load', ensureRepairControl, {once:true});
+})();
+</script>
+
 </body>
 </html>
 
