@@ -11691,9 +11691,9 @@ function updateOchiSyncUI(comparison=null){
 
   if(dbEl && comparison){
     dbEl.textContent=String(comparison.databaseCount);
-  }else if(dbEl){
-    dbEl.textContent="—";
   }
+  // Keep the last verified IndexedDB count during ordinary status refreshes.
+  // A null comparison means "no new count", not "database count unavailable".
 
   const persisted=getOchiSyncState();
   const lastSync=OCHI_SYNC_RUNTIME.lastSync || persisted.lastSyncAt || null;
