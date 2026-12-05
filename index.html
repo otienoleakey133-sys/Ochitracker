@@ -4228,7 +4228,7 @@ button:disabled{opacity:.58;cursor:wait;filter:saturate(.6)}
 <div class="sync-head">
 <div>
 <h3 class="sync-title">🔄 Trade Synchronization</h3>
-<div class="sync-subtitle">Local database tools · secure cross-device cloud retrieval</div>
+<div class="sync-subtitle">Separate browser database copy and authenticated Supabase cloud sync</div>
 </div>
 <span class="phase74-badge">SYNC</span>
 </div>
@@ -4238,22 +4238,26 @@ button:disabled{opacity:.58;cursor:wait;filter:saturate(.6)}
 <div class="sync-value" id="ochiSyncLocalCount">0</div>
 </div>
 <div class="sync-card">
-<div class="sync-label">Database Trades</div>
+<div class="sync-label">Local DB Copy</div>
 <div class="sync-value" id="ochiSyncDatabaseCount">0</div>
 </div>
 <div class="sync-card">
-<div class="sync-label">Sync Status</div>
-<div class="sync-value" id="ochiSyncStatus">Not synced</div>
+<div class="sync-label">Supabase Trades</div>
+<div class="sync-value" id="ochiSyncCloudCount">—</div>
 </div>
 <div class="sync-card">
-<div class="sync-label">Last Sync</div>
+<div class="sync-label">Cloud Status</div>
+<div class="sync-value" id="ochiSyncStatus">Not checked</div>
+</div>
+<div class="sync-card">
+<div class="sync-label">Last Sync Activity</div>
 <div class="sync-value" id="ochiSyncLastSync">Never</div>
 </div>
 </div>
 <div class="sync-actions">
 <button class="sync-btn primary" onclick="syncOchiTradesNow()" type="button">🔄 Sync Now</button>
-<button class="sync-btn secondary" onclick="pushOchiTradesToDatabase()" type="button">↑ Push App → Database</button>
-<button class="sync-btn warning" onclick="pullOchiTradesFromDatabase()" type="button">↓ Pull Database → App</button>
+<button class="sync-btn secondary" onclick="pushOchiTradesToDatabase()" type="button">↑ Copy App → Local DB</button>
+<button class="sync-btn warning" onclick="pullOchiTradesFromDatabase()" type="button">↓ Replace App from Local DB</button>
 <button class="sync-btn secondary" onclick="compareOchiTradeStores()" type="button">Compare Local Stores</button>
 <button class="sync-btn secondary" onclick="previewOchiCloudMerge()" type="button">☁ Preview Supabase Cloud</button>
 </div>
@@ -4261,7 +4265,7 @@ button:disabled{opacity:.58;cursor:wait;filter:saturate(.6)}
 <div class="sync-progress-bar" id="ochiSyncProgress"></div>
 </div>
 <div class="sync-message" id="ochiSyncMessage">
-      Local IndexedDB remains device-local. After a successful sign-in, OchiTracker checks the signed-in account's Supabase trades and automatically adds cloud-only trades to this device. Existing local trades are never replaced or deleted.
+      Local DB Copy is this browser’s IndexedDB. Cloud sync uses the signed-in Supabase account. Cloud recovery adds missing cloud trades locally; manual cloud upload uses INSERT only. Existing cloud records are never overwritten or deleted.
     </div>
 <div class="sync-message" id="ochiCloudDetailReport" style="display:none; margin-top:12px; white-space:normal;">
   <strong>Read-only record differences</strong>
@@ -4278,7 +4282,7 @@ button:disabled{opacity:.58;cursor:wait;filter:saturate(.6)}
 </div>
 </div>
 <div class="sync-note">
-<strong>Important:</strong> “Sync Now” and Push/Pull operate only on this browser’s IndexedDB. After sign-in, cross-device recovery reads the authenticated account’s Supabase rows and adds only trades missing on this device. It never uploads local-only trades automatically and never overwrites or deletes records. Use “Preview Supabase Cloud” to inspect the comparison; manual upload remains available for local-only trades.
+<strong>Important:</strong> “Sync Now” copies the current journal into this browser’s IndexedDB, then runs authenticated Supabase cloud sync. “Copy App → Local DB” and “Replace App from Local DB” affect only this browser’s IndexedDB; the latter replaces the in-app list after confirmation. “Preview Supabase Cloud” is read-only. Cloud imports are additive; cloud uploads use INSERT only. No existing Supabase row is overwritten or deleted.
     </div>
 </div>
 </div>
@@ -11111,6 +11115,7 @@ const OCHI_LEGACY_MISSING_DEFAULTS = Object.freeze({
   maeR: 0,
   tpReachedAfterManual: "Unknown",
   managementGrade: "Not rated",
+  managementStatus: "Not Reviewed",
   managementNotes: "",
   managementUpdatedAt: ""
 });
@@ -11239,13 +11244,15 @@ async function previewOchiCloudMerge(){
     const shared=local.length-localOnly.length;
     const integrity=compareOchiCloudTradeContent(local.filter(t=>remoteIds.has(String(t.id))),rows);
     const localEl=document.getElementById('ochiSyncLocalCount');
-    const cloudEl=document.getElementById('ochiSyncDatabaseCount');
+    const cloudEl=document.getElementById('ochiSyncCloudCount');
     if(localEl)localEl.textContent=String(local.length);
     if(cloudEl)cloudEl.textContent=String(rows.length);
     renderOchiCloudDifferenceReport(localOnly,cloudOnly,integrity);
     const differing=integrity.filter(x=>x.differences.length>0).length;
     window.OCHI_CLOUD_SYNC_PREVIEW={userId:user.id,localOnly,cloudOnly,hasConflicts:differing>0,createdAt:Date.now()};
+    OCHI_SYNC_RUNTIME.status=differing>0?'conflict':(localOnly.length||cloudOnly.length?'review':'synced');
     renderOchiCloudSafeSyncActions();
+    updateOchiSyncUI();
     setOchiSyncMessage(`READ-ONLY CLOUD PREVIEW COMPLETE · Local: ${local.length} · Supabase rows: ${rows.length} · Local-only: ${localOnly.length} · Cloud-only: ${cloudOnly.length} · Shared trade IDs: ${shared} · Identical content: ${integrity.length-differing} · Content differences: ${differing}. Matching uses trade_data.id. No records were changed.`,false);
   }catch(error){
     setOchiSyncMessage('CLOUD PREVIEW NOT COMPLETED · '+(error?.message || 'Unknown error')+'. No records were changed.',true);
@@ -11573,8 +11580,7 @@ async function pushOchiTradesToDatabase(){
     setOchiSyncProgress(85);
 
     const now=new Date().toISOString();
-    OCHI_SYNC_RUNTIME.status="synced";
-    OCHI_SYNC_RUNTIME.lastSync=now;
+    OCHI_SYNC_RUNTIME.status="local-matched";
 
     saveOchiSyncState({
       lastSyncAt:now,
@@ -11644,8 +11650,7 @@ async function pullOchiTradesFromDatabase(){
       tradeCount:trades.length
     });
 
-    OCHI_SYNC_RUNTIME.status="synced";
-    OCHI_SYNC_RUNTIME.lastSync=now;
+    OCHI_SYNC_RUNTIME.status="local-matched";
 
     renderEverything();
 
@@ -11694,10 +11699,9 @@ function updateOchiSyncUI(comparison=null){
   const lastSync=OCHI_SYNC_RUNTIME.lastSync || persisted.lastSyncAt || null;
 
   if(statusEl){
-    if(OCHI_SYNC_RUNTIME.syncing) statusEl.textContent="Syncing…";
-    else if(OCHI_SYNC_RUNTIME.status==="synced") statusEl.textContent="Synced";
-    else if(OCHI_SYNC_RUNTIME.status==="error") statusEl.textContent="Error";
-    else statusEl.textContent="Not synced";
+    const state=OCHI_SYNC_RUNTIME.status;
+    const labels={syncing:"Syncing…",synced:"Synced",conflict:"Conflicts · review required",review:"Review transfer differences",queued:"Queued · awaiting connection",error:"Sync error","local-matched":"Local copy verified · cloud not checked","not-synced":"Not checked"};
+    statusEl.textContent=OCHI_SYNC_RUNTIME.syncing?"Syncing…":(labels[state]||"Not checked");
   }
 
   if(lastEl) lastEl.textContent=formatOchiSyncTime(lastSync);
@@ -11860,7 +11864,7 @@ async function syncOchiCloudAutomatically(trigger="local-save"){
     OCHI_SYNC_RUNTIME.direction="local-to-cloud-additive";
     if(verified.localOnly.length===0){
       if(verified.conflicts.length||verified.cloudOnly.length){
-        OCHI_SYNC_RUNTIME.status="conflict";
+        OCHI_SYNC_RUNTIME.status=verified.conflicts.length?"conflict":"review";
         setOchiSyncMessage(`PARTIAL CLOUD SYNC · ${uploaded} new trade(s) uploaded and verified. ${verified.conflicts.length} shared trade(s) have differences and ${verified.cloudOnly.length} cloud-only trade(s) need review/import. Existing cloud records were not overwritten.`,true);
       }else{
         OCHI_SYNC_RUNTIME.status="synced";
@@ -13131,148 +13135,112 @@ footer{border-top-color:var(--ot-gold-line)!important;color:#788aa5!important}
 </script>
 <!-- OchiTracker Phase 7.27.3: legacy-schema-aware read-only integrity comparison -->
 
-<script id="ochi-management-status-conflict-repair-7274">
-/* OchiTracker Phase 7.27.4 — single-field, owner-only repair.
-   This does not weaken additive-only transfers. It calls a narrowly scoped
-   SECURITY INVOKER RPC which may set managementStatus only when it is absent. */
+<script id="ochi-management-status-conflict-repair-7275">
+/* OchiTracker Phase 7.27.5 — dynamically scoped managementStatus repair.
+   No trade ID is hardcoded. Only a freshly verified, single-field Reviewed
+   omission can be repaired, and each action updates exactly one owner row. */
 (function(){
   'use strict';
-  const TARGET_TRADE_ID = '1796032910339';
-  const EXPECTED_STATUS = 'Reviewed';
-  const BUTTON_ID = 'ochiRepairManagementStatusBtn';
-  let busy = false;
-
+  const WRAP_ID='ochiManagementRepairControls';
+  const EXPECTED_STATUS='Reviewed';
+  const busyIds=new Set();
   function ownerSessionMatches(userId){
-    return !!userId &&
-      !!window.OCHI_PUBLISHED_OWNER_ID &&
-      userId === window.OCHI_PUBLISHED_OWNER_ID &&
-      !window.OCHI_VIEWER_MODE;
+    return !!userId && !!window.OCHI_PUBLISHED_OWNER_ID &&
+      userId===window.OCHI_PUBLISHED_OWNER_ID && !window.OCHI_VIEWER_MODE;
   }
-
-  function getRepairEvidence(snapshot){
-    if(!snapshot || !snapshot.user || !ownerSessionMatches(snapshot.user.id)) {
-      throw new Error('Sign in with the OchiTracker owner account before repairing this record.');
-    }
-    const local = snapshot.local.find(t => String(t && t.id) === TARGET_TRADE_ID);
-    const cloudRow = snapshot.rows.find(r =>
-      String(r && r.trade_data && r.trade_data.id) === TARGET_TRADE_ID
-    );
-    const integrity = snapshot.integrity.find(x => String(x.id) === TARGET_TRADE_ID);
-    if(!local || !cloudRow || !integrity) {
-      throw new Error('The target trade is not present in both stores. No change was made.');
-    }
-    if(String(local.managementStatus || '') !== EXPECTED_STATUS) {
-      throw new Error('The local record no longer confirms managementStatus = Reviewed. No change was made.');
-    }
-    if(Object.prototype.hasOwnProperty.call(cloudRow.trade_data || {}, 'managementStatus')) {
-      throw new Error('The cloud record now contains managementStatus. The expected missing-field condition no longer exists. No change was made.');
-    }
-    if(integrity.differences.length !== 1 ||
-       integrity.differences[0].path !== 'managementStatus' ||
-       integrity.differences[0].cloud !== undefined ||
-       integrity.differences[0].local !== EXPECTED_STATUS) {
-      throw new Error('The integrity report no longer shows exactly the approved managementStatus-only difference. No change was made.');
-    }
-    if(!cloudRow.id) throw new Error('The Supabase row identifier is missing. No change was made.');
-    return { local, cloudRow };
+  function eligibleRepairs(snapshot){
+    if(!snapshot || !snapshot.user || !ownerSessionMatches(snapshot.user.id)) return [];
+    const localById=new Map((snapshot.local||[]).map(t=>[String(t&&t.id),t]));
+    const cloudById=new Map((snapshot.rows||[]).map(r=>[String(r&&r.trade_data&&r.trade_data.id),r]));
+    return (snapshot.integrity||[]).filter(item=>{
+      if(!item || item.differences?.length!==1) return false;
+      const d=item.differences[0];
+      if(d.path!=='managementStatus' || d.local!==EXPECTED_STATUS || d.cloud!==undefined) return false;
+      const local=localById.get(String(item.id)), cloud=cloudById.get(String(item.id));
+      return !!local && local.managementStatus===EXPECTED_STATUS && !!cloud && !!cloud.id &&
+        !Object.prototype.hasOwnProperty.call(cloud.trade_data||{},'managementStatus');
+    }).map(item=>({id:String(item.id)}));
   }
-
-  function ensureRepairControl(){
-    const host = document.getElementById('ochiCloudSafeSyncActions');
-    if(!host || document.getElementById(BUTTON_ID)) return;
-    const wrap = document.createElement('div');
-    wrap.id = 'ochiManagementRepairControl';
-    wrap.style.cssText = 'margin-top:12px;padding:11px;border:1px solid rgba(242,200,97,.28);border-radius:10px;background:rgba(70,48,8,.18)';
-    const note = document.createElement('p');
-    note.style.cssText = 'margin:0 0 9px;font-size:11px;line-height:1.5;color:#e5d29b';
-    note.textContent = 'One-record repair · only trade 1796032910339 · only the missing managementStatus field. Requires the one-time, owner-scoped SQL RPC setup.';
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.id = BUTTON_ID;
-    button.className = 'sync-btn secondary';
-    button.textContent = 'Repair verified managementStatus field';
-    button.addEventListener('click', runRepair);
-    wrap.append(note, button);
-    host.appendChild(wrap);
+  function getHost(){
+    const host=document.getElementById('ochiCloudSafeSyncActions');
+    if(!host) return null;
+    let wrap=document.getElementById(WRAP_ID);
+    if(!wrap){
+      wrap=document.createElement('div');
+      wrap.id=WRAP_ID;
+      wrap.style.cssText='display:none;margin-top:12px;padding:11px;border:1px solid rgba(242,200,97,.28);border-radius:10px;background:rgba(70,48,8,.18)';
+      host.appendChild(wrap);
+    }
+    return wrap;
   }
-
-  async function runRepair(){
-    const button = document.getElementById(BUTTON_ID);
-    if(busy) return;
-    busy = true;
-    if(button){ button.disabled = true; button.textContent = 'Verifying exact record…'; }
+  function render(snapshot){
+    const wrap=getHost(); if(!wrap)return;
+    const candidates=eligibleRepairs(snapshot);
+    wrap.replaceChildren();
+    if(!candidates.length){wrap.style.display='none';return;}
+    wrap.style.display='block';
+    const note=document.createElement('p');
+    note.style.cssText='margin:0 0 9px;font-size:11px;line-height:1.5;color:#e5d29b';
+    note.textContent='Verified one-field repair candidates. Each action rechecks the owner, trade ID and exact missing field before changing one cloud row.';
+    wrap.appendChild(note);
+    candidates.forEach(candidate=>{
+      const button=document.createElement('button');
+      button.type='button'; button.className='sync-btn secondary';
+      button.textContent='Repair managementStatus · Trade '+candidate.id;
+      button.disabled=busyIds.has(candidate.id); button.style.margin='4px 6px 4px 0';
+      button.addEventListener('click',()=>runRepair(candidate.id,button));
+      wrap.appendChild(button);
+    });
+  }
+  async function runRepair(tradeId,button){
+    if(busyIds.has(tradeId))return;
+    busyIds.add(tradeId);
+    if(button){button.disabled=true;button.textContent='Rechecking trade '+tradeId+'…';}
     try{
-      if(window.OCHI_VIEWER_MODE) throw new Error('Viewer accounts cannot repair owner records.');
-      if(typeof OCHI_SUPABASE === 'undefined' || !OCHI_SUPABASE) throw new Error('Supabase client is not ready.');
-      const {data:sessionData,error:sessionError} = await OCHI_SUPABASE.auth.getSession();
-      if(sessionError) throw sessionError;
-      const user = sessionData && sessionData.session && sessionData.session.user;
-      if(!user || !ownerSessionMatches(user.id)) throw new Error('The active session is not the verified owner account.');
-
-      const snapshot = await getOchiCloudTransferSnapshot();
-      const evidence = getRepairEvidence(snapshot);
-      const approved = window.confirm(
-        'Confirm the narrowly scoped repair?\n\n' +
-        'Trade ID: ' + TARGET_TRADE_ID + '\n' +
-        'Field: managementStatus\n' +
-        'Current cloud value: MISSING\n' +
-        'Verified local value: Reviewed\n\n' +
-        'Only this missing JSON field will be added to this one Supabase row. ' +
-        'No other trade fields or records will be changed.'
-      );
-      if(!approved) return;
-
-      if(button) button.textContent = 'Applying one-field repair…';
-      const {data,error} = await OCHI_SUPABASE.rpc(
-        'ochi_repair_trade_management_status',
-        {
-          p_row_id: String(evidence.cloudRow.id),
-          p_trade_id: TARGET_TRADE_ID,
-          p_expected_status: EXPECTED_STATUS
-        }
-      );
-      if(error) throw error;
-      if(Number(data) !== 1) throw new Error('The repair RPC did not confirm exactly one updated row.');
-
-      if(typeof previewOchiCloudMerge === 'function') {
-        await previewOchiCloudMerge();
-      }
-      setOchiSyncMessage(
-        'ONE-FIELD REPAIR APPLIED · Trade ' + TARGET_TRADE_ID +
-        ' now has managementStatus = Reviewed in Supabase. A fresh read-only comparison has been requested; verify that the conflict count is zero.',
-        false
-      );
+      if(window.OCHI_VIEWER_MODE)throw new Error('Viewer accounts cannot repair owner records.');
+      if(typeof OCHI_SUPABASE==='undefined'||!OCHI_SUPABASE)throw new Error('Supabase client is not ready.');
+      const {data:sessionData,error:sessionError}=await OCHI_SUPABASE.auth.getSession();
+      if(sessionError)throw sessionError;
+      const user=sessionData&&sessionData.session&&sessionData.session.user;
+      if(!user||!ownerSessionMatches(user.id))throw new Error('Sign in with the verified OchiTracker owner account.');
+      const snapshot=await getOchiCloudTransferSnapshot();
+      if(snapshot.user.id!==user.id)throw new Error('The active account changed during verification.');
+      if(!eligibleRepairs(snapshot).some(x=>x.id===tradeId))throw new Error('This trade no longer has the exact approved difference. No change was made.');
+      const cloudRow=snapshot.rows.find(r=>String(r?.trade_data?.id??'')===tradeId);
+      if(!cloudRow?.id)throw new Error('The matching Supabase row could not be verified.');
+      const approved=window.confirm('Confirm this one-field repair?\n\nTrade ID: '+tradeId+'\nField: managementStatus\nCurrent cloud value: MISSING\nVerified local value: '+EXPECTED_STATUS+'\n\nOnly this missing field will be added to this one Supabase row. No other records will be changed.');
+      if(!approved)return;
+      if(button)button.textContent='Applying one-field repair…';
+      const {data,error}=await OCHI_SUPABASE.rpc('ochi_repair_trade_management_status',{
+        p_row_id:String(cloudRow.id),p_trade_id:tradeId,p_expected_status:EXPECTED_STATUS
+      });
+      if(error)throw error;
+      if(Number(data)!==1)throw new Error('The repair did not confirm exactly one updated row.');
+      if(typeof previewOchiCloudMerge==='function')await previewOchiCloudMerge();
+      setOchiSyncMessage('ONE-FIELD REPAIR VERIFIED · Trade '+tradeId+' now has managementStatus = '+EXPECTED_STATUS+' in Supabase. Run a fresh preview to confirm the remaining differences.',false);
     }catch(error){
-      const message = error && error.message ? error.message : 'Unknown repair error';
-      if(typeof setOchiSyncMessage === 'function') {
-        setOchiSyncMessage('MANAGEMENT STATUS REPAIR NOT COMPLETED · ' + message + ' No other records were intentionally changed.', true);
-      }
+      setOchiSyncMessage('MANAGEMENT STATUS REPAIR NOT COMPLETED · '+(error?.message||'Unknown error')+'. No other records were intentionally changed.',true);
     }finally{
-      busy = false;
-      if(button){ button.disabled = false; button.textContent = 'Repair verified managementStatus field'; }
+      busyIds.delete(tradeId);
+      try{render(await getOchiCloudTransferSnapshot());}
+      catch(refreshError){if(button){button.disabled=false;button.textContent='Repair managementStatus · Trade '+tradeId;}}
     }
   }
-
   function init(){
-    ensureRepairControl();
-    const originalPreview = window.previewOchiCloudMerge;
-    if(typeof originalPreview === 'function' && !originalPreview.__ochiRepairWrapped){
-      const wrapped = async function(){
-        const result = await originalPreview.apply(this, arguments);
-        ensureRepairControl();
+    const originalPreview=window.previewOchiCloudMerge;
+    if(typeof originalPreview==='function'&&!originalPreview.__ochiDynamicRepairWrapped){
+      const wrapped=async function(){
+        const result=await originalPreview.apply(this,arguments);
+        try{render(await getOchiCloudTransferSnapshot());}catch(error){render(null);}
         return result;
       };
-      wrapped.__ochiRepairWrapped = true;
-      window.previewOchiCloudMerge = wrapped;
+      wrapped.__ochiDynamicRepairWrapped=true; window.previewOchiCloudMerge=wrapped;
     }
+    render(null);
   }
-
-  if(document.readyState === 'loading'){
-    document.addEventListener('DOMContentLoaded', init, {once:true});
-  }else{
-    init();
-  }
-  window.addEventListener('load', ensureRepairControl, {once:true});
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});
+  else init();
+  window.addEventListener('load',init,{once:true});
 })();
 </script>
 
