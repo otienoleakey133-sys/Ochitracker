@@ -13891,6 +13891,7 @@ async function writeCurrentRecoveryPoint(db){
  if(!validPayload(payload))throw new Error('Current data did not pass recovery pre-checks');
  const entry={id:'recovery_pre_restore_'+Date.now()+'_'+Math.random().toString(36).slice(2),createdAt:payload.createdAt,algorithm:'SHA-256',checksum:await hash(JSON.stringify(payload)),payload};
  const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).put(entry);await txDone(tx);
+ const rows=await allRows(db);rows.sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));const prune=db.transaction(STORE,'readwrite'),store=prune.objectStore(STORE);rows.slice(KEEP).forEach(item=>store.delete(item.id));await txDone(prune);
 }
 window.runOchiRecoveryIntegrityCheck=async function(){
  if(!isOwner()){setStatus('Owner authorization required. Recovery tools are unavailable to viewer accounts.',true);return;}
