@@ -13433,7 +13433,7 @@ footer{border-top-color:var(--ot-gold-line)!important;color:#788aa5!important}
       const queued=queueFor(id);
       if(queued&&queued.action==='delete'){
         removeQueueItem(id,queued.createdAt);
-        const st=state();delete st.revisions[id];saveState(st);
+        const st=state();delete st.revisions[id];if(st.lastSynced)delete st.lastSynced[id];saveState(st);
       }else if(queued){
         replaceQueueItem(id,{status:'conflict',lastError:'This trade was deleted on another device. The local copy was retained and will not be re-uploaded automatically.'});
         setStatus('SYNC CONFLICT · Trade '+id+' was deleted in the cloud. Your local copy is retained for review.',true);
@@ -13480,11 +13480,11 @@ footer{border-top-color:var(--ot-gold-line)!important;color:#788aa5!important}
               if(readError)throw readError;
               if(!existing||!same(existing.trade_data,item.trade))throw error;
               removeQueueItem(item.id,item.createdAt);
-              const st=state();st.revisions[item.id]=existing.updated_at;saveState(st);
+              const st=state();st.revisions[item.id]=existing.updated_at;st.lastSynced=st.lastSynced||{};st.lastSynced[item.id]=item.trade;saveState(st);
             }else{
               if(!data||data.user_id!==user.id||!same(data.trade_data,item.trade))throw new Error('Inserted trade did not pass identity/content verification.');
               removeQueueItem(item.id,item.createdAt);
-              const st=state();st.revisions[item.id]=data.updated_at;saveState(st);
+              const st=state();st.revisions[item.id]=data.updated_at;st.lastSynced=st.lastSynced||{};st.lastSynced[item.id]=item.trade;saveState(st);
             }
           }else{
             if(!item.baseUpdatedAt){
@@ -13505,10 +13505,10 @@ footer{border-top-color:var(--ot-gold-line)!important;color:#788aa5!important}
             if(error)throw error;
             if(item.action==='update'&&data&&data.user_id===user.id&&same(data.trade_data,item.trade)){
               removeQueueItem(item.id,item.createdAt);
-              const st=state();st.revisions[item.id]=data.updated_at;saveState(st);
+              const st=state();st.revisions[item.id]=data.updated_at;st.lastSynced=st.lastSynced||{};st.lastSynced[item.id]=item.trade;saveState(st);
             }else if(item.action==='delete'&&data&&String(data.id)===String(item.id)){
               removeQueueItem(item.id,item.createdAt);
-              const st=state();delete st.revisions[item.id];saveState(st);
+              const st=state();delete st.revisions[item.id];if(st.lastSynced)delete st.lastSynced[item.id];saveState(st);
             }else{
               replaceQueueItem(item.id,{status:'conflict',lastError:'The cloud version changed on another device. This operation was not applied.'});
             }
@@ -13561,7 +13561,7 @@ footer{border-top-color:var(--ot-gold-line)!important;color:#788aa5!important}
       if(!trade)return;
       const index=list.findIndex(t=>String(t&&t.id)===id);
       if(index>=0)list[index]=trade;else list.push(trade);
-      if(!isViewer){const st=state();st.revisions=st.revisions||{};st.revisions[id]=row.updated_at;saveState(st);}
+      if(!isViewer){const st=state();st.revisions=st.revisions||{};st.revisions[id]=row.updated_at;st.lastSynced=st.lastSynced||{};st.lastSynced[id]=trade;saveState(st);}
     }
     if(isViewer){
       trades=list;
@@ -13572,6 +13572,71 @@ footer{border-top-color:var(--ot-gold-line)!important;color:#788aa5!important}
       localStorage.setItem(DATA_KEY,JSON.stringify(list));
       trades=list;
       if(typeof window.renderEverything==='function')window.renderEverything();
+    }
+  }
+  async function reconcileOwnerSnapshot(){
+    if(booting||syncing||window.OCHI_VIEWER_MODE||!navigator.onLine)return false;
+    try{
+      const user=await ownerSession();
+      const tombstones=await fetchTombstones(user.id);
+      const deleted=new Set(tombstones.map(x=>String(x.trade_id)));
+      for(const row of tombstones)applyTombstone(row,false);
+      const cloud=await fetchRows(user.id);
+      const cloudById=new Map(cloud.map(row=>[String(row.id),row]));
+      let local=readLocal();
+      const localById=new Map(local.map(row=>[String(row&&row.id),row]));
+      const st=state();st.revisions=st.revisions||{};st.lastSynced=st.lastSynced||{};st.outbox=st.outbox||[];
+      let changed=false;
+      for(const row of cloud){
+        const id=String(row.id), localTrade=localById.get(id);
+        const queued=st.outbox.find(x=>String(x.id)===id);
+        if(queued)continue;
+        if(!localTrade){
+          const restored={...row.trade_data,id:row.trade_data&&row.trade_data.id!=null?row.trade_data.id:id};
+          local.push(restored);localById.set(id,restored);changed=true;
+          st.revisions[id]=row.updated_at;st.lastSynced[id]=row.trade_data;
+          continue;
+        }
+        if(same(localTrade,row.trade_data)){
+          st.revisions[id]=row.updated_at;st.lastSynced[id]=row.trade_data;
+          continue;
+        }
+        const baseline=st.lastSynced[id];
+        if(baseline&&same(localTrade,baseline)){
+          // Only the cloud copy changed since the last verified baseline.
+          const replacement={...row.trade_data,id:row.trade_data&&row.trade_data.id!=null?row.trade_data.id:id};
+          const idx=local.findIndex(x=>String(x&&x.id)===id);
+          if(idx>=0)local[idx]=replacement;
+          localById.set(id,replacement);changed=true;
+          st.revisions[id]=row.updated_at;st.lastSynced[id]=row.trade_data;
+        }else if(baseline&&same(row.trade_data,baseline)){
+          // Only the local copy changed. Queue a compare-and-swap update.
+          st.outbox.push({id,action:'update',trade:localTrade,baseUpdatedAt:row.updated_at,createdAt:new Date().toISOString(),status:'pending',attempts:0});
+          st.revisions[id]=row.updated_at;
+        }else{
+          st.outbox.push({id,action:'update',trade:localTrade,baseUpdatedAt:null,createdAt:new Date().toISOString(),status:'conflict',lastError:'Both local and cloud copies changed since the last verified baseline.'});
+        }
+      }
+      for(const localTrade of local){
+        const id=String(localTrade&&localTrade.id);
+        if(!id||id==='undefined'||cloudById.has(id)||deleted.has(id)||st.outbox.some(x=>String(x.id)===id))continue;
+        if(st.revisions[id]||st.lastSynced[id]){
+          st.outbox.push({id,action:'insert',trade:localTrade,baseUpdatedAt:null,createdAt:new Date().toISOString(),status:'conflict',lastError:'A previously synchronized trade is missing from cloud and has no deletion record. Automatic recreation is disabled.'});
+        }else{
+          st.outbox.push({id,action:'insert',trade:localTrade,baseUpdatedAt:null,createdAt:new Date().toISOString(),status:'pending',attempts:0});
+        }
+      }
+      if(changed){
+        trades=local;
+        localStorage.setItem(DATA_KEY,JSON.stringify(local));
+        if(typeof window.renderEverything==='function')window.renderEverything();
+      }
+      saveState(st);
+      schedule('reconciled-snapshot');
+      return true;
+    }catch(err){
+      setStatus('CROSS-DEVICE REFRESH PAUSED · '+(err&&err.message?err.message:'Cloud comparison failed')+'. Local records were retained.',true);
+      return false;
     }
   }
   function subscribe(){
@@ -13587,6 +13652,7 @@ footer{border-top-color:var(--ot-gold-line)!important;color:#788aa5!important}
       })
       .subscribe((status)=>{
         if(status==='SUBSCRIBED'){
+          if(!window.OCHI_VIEWER_MODE&&!booting)Promise.resolve().then(reconcileOwnerSnapshot);
           if(window.OCHI_VIEWER_MODE){
             const n=document.getElementById('ochiViewerNotice');
             if(n)n.textContent='READ-ONLY LIVE VIEW · Live connection active. Owner trade changes will appear automatically.';
@@ -13645,13 +13711,14 @@ footer{border-top-color:var(--ot-gold-line)!important;color:#788aa5!important}
       const rows=await fetchRows(user.id);
       const local=readLocal();
       const byId=new Map(local.map(t=>[String(t&&t.id),t]));
-      const st=state();st.ownerId=user.id;st.revisions=st.revisions||{};st.outbox=st.outbox||[];
+      const st=state();st.ownerId=user.id;st.revisions=st.revisions||{};st.lastSynced=st.lastSynced||{};st.outbox=st.outbox||[];
       for(const row of rows){
         const id=String(row.id);
         const localTrade=byId.get(id);
         const queued=st.outbox.find(x=>String(x.id)===id);
         if(localTrade&&same(localTrade,row.trade_data)){
           st.revisions[id]=row.updated_at;
+          st.lastSynced[id]=row.trade_data;
         }else if(!queued){
           // Preserve mismatches for explicit review. Never infer that either copy should win.
           st.outbox.push({id,action:'update',trade:localTrade||null,baseUpdatedAt:null,createdAt:new Date().toISOString(),status:'conflict',lastError:'Local and cloud versions differ; automatic overwrite is disabled.'});
@@ -13689,9 +13756,9 @@ footer{border-top-color:var(--ot-gold-line)!important;color:#788aa5!important}
   // Replace insert-only scheduler with the guarded operation outbox.
   window.scheduleOchiCloudAutomaticSync=schedule;
   window.syncOchiCloudAutomatically=processOutbox;
-  window.addEventListener('online',()=>schedule('online'));
-  window.addEventListener('focus',()=>schedule('focus'));
-  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')schedule('resume');});
+  window.addEventListener('online',()=>{schedule('online');void reconcileOwnerSnapshot();});
+  window.addEventListener('focus',()=>{schedule('focus');void reconcileOwnerSnapshot();});
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){schedule('resume');void reconcileOwnerSnapshot();}});
   window.addEventListener('storage',event=>{
     if(event.key===DATA_KEY&&event.newValue){
       try{
