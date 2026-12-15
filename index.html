@@ -13418,6 +13418,36 @@ footer{border-top-color:var(--ot-gold-line)!important;color:#788aa5!important}
     if(!Array.isArray(data))throw new Error('Cloud returned an invalid trade snapshot.');
     return data;
   }
+  async function fetchTombstones(userId){
+    const {data,error}=await OCHI_SUPABASE.from('trade_deletion_tombstones')
+      .select('owner_user_id,trade_id,deleted_at')
+      .eq('owner_user_id',userId);
+    if(error)throw error;
+    if(!Array.isArray(data))throw new Error('Cloud deletion history could not be verified. Local-only uploads are paused for safety.');
+    return data;
+  }
+  function applyTombstone(row,isViewer){
+    if(!row||row.owner_user_id!==OWNER||!row.trade_id)return;
+    const id=String(row.trade_id);
+    if(!isViewer){
+      const queued=queueFor(id);
+      if(queued&&queued.action==='delete'){
+        removeQueueItem(id,queued.createdAt);
+        const st=state();delete st.revisions[id];saveState(st);
+      }else if(queued){
+        replaceQueueItem(id,{status:'conflict',lastError:'This trade was deleted on another device. The local copy was retained and will not be re-uploaded automatically.'});
+        setStatus('SYNC CONFLICT · Trade '+id+' was deleted in the cloud. Your local copy is retained for review.',true);
+        return;
+      }
+    }
+    const list=localRows().filter(t=>String(t&&t.id)!==id);
+    trades=list;
+    if(!isViewer){
+      localStorage.setItem(DATA_KEY,JSON.stringify(list));
+      const st=state();delete st.revisions[id];saveState(st);
+    }
+    if(typeof window.renderEverything==='function')window.renderEverything();
+  }
   function replaceQueueItem(id,patch){
     const s=state();s.outbox=s.outbox||[];
     const i=s.outbox.findIndex(x=>String(x.id)===String(id));
@@ -13551,6 +13581,10 @@ footer{border-top-color:var(--ot-gold-line)!important;color:#788aa5!important}
         const isViewer=!!window.OCHI_VIEWER_MODE;
         applyRemote(payload,isViewer);
       })
+      .on('postgres_changes',{event:'*',schema:'public',table:'trade_deletion_tombstones'},payload=>{
+        const row=payload&&payload.new;
+        if(row)applyTombstone(row,!!window.OCHI_VIEWER_MODE);
+      })
       .subscribe((status)=>{
         if(status==='SUBSCRIBED'){
           if(window.OCHI_VIEWER_MODE){
@@ -13571,9 +13605,30 @@ footer{border-top-color:var(--ot-gold-line)!important;color:#788aa5!important}
       subscribe();
       if(user.id!==OWNER)return;
       if(window.OCHI_VIEWER_MODE)return;
-      // Let the existing safe additive recovery run first; then establish version baselines.
+      // Verify deletion history before importing or queuing any local-only rows.
+      // This prevents an offline device from resurrecting a trade deleted elsewhere.
+      const tombstones=await fetchTombstones(user.id);
+      const deletedIds=new Set(tombstones.map(x=>String(x.trade_id)));
+      if(deletedIds.size){
+        const retained=readLocal().filter(t=>!deletedIds.has(String(t&&t.id)));
+        if(retained.length!==readLocal().length){
+          trades=retained;
+          localStorage.setItem(DATA_KEY,JSON.stringify(retained));
+          if(typeof window.renderEverything==='function')window.renderEverything();
+        }
+        const st0=state();st0.outbox=st0.outbox||[];st0.revisions=st0.revisions||{};
+        for(const id of deletedIds){
+          const queued=st0.outbox.find(x=>String(x.id)===id);
+          if(queued&&queued.action==='delete')st0.outbox=st0.outbox.filter(x=>String(x.id)!==id);
+          else if(queued)Object.assign(queued,{status:'conflict',lastError:'A cloud deletion exists for this trade. Automatic re-upload is disabled.'});
+          delete st0.revisions[id];
+        }
+        saveState(st0);
+      }
+      // Existing additive recovery runs only after deletion history has been reconciled.
       if(typeof window.autoImportOchiCloudTrades==='function'){
-        try{await window.autoImportOchiCloudTrades('live-sync bootstrap');}catch(e){}
+        const imported=await window.autoImportOchiCloudTrades('live-sync bootstrap');
+        if(imported===false)throw new Error('Owner cloud recovery did not complete. Automatic uploads are paused.');
       }
       const rows=await fetchRows(user.id);
       const local=readLocal();
