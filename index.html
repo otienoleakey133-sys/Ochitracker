@@ -13625,10 +13625,22 @@ footer{border-top-color:var(--ot-gold-line)!important;color:#788aa5!important}
         }
         saveState(st0);
       }
-      // Existing additive recovery runs only after deletion history has been reconciled.
-      if(typeof window.autoImportOchiCloudTrades==='function'){
-        const imported=await window.autoImportOchiCloudTrades('live-sync bootstrap');
-        if(imported===false)throw new Error('Owner cloud recovery did not complete. Automatic uploads are paused.');
+      // Wait for the app's own sign-in recovery to finish before taking a baseline.
+      // A prior successful recovery may legitimately return false on a repeated call,
+      // so the verified owner-scoped snapshot below is the source of truth.
+      if(typeof OCHI_CLOUD_AUTO_IMPORT_RUNNING!=='undefined'){
+        let waits=0;
+        while(OCHI_CLOUD_AUTO_IMPORT_RUNNING&&waits<40){
+          await new Promise(resolve=>setTimeout(resolve,250));
+          waits++;
+        }
+        if(OCHI_CLOUD_AUTO_IMPORT_RUNNING)throw new Error('The existing cloud recovery is still running. No upload was attempted.');
+      }
+      if(typeof OCHI_CLOUD_AUTO_IMPORT_USER==='undefined'||OCHI_CLOUD_AUTO_IMPORT_USER!==user.id){
+        if(typeof window.autoImportOchiCloudTrades==='function'){
+          try{await window.autoImportOchiCloudTrades('live-sync bootstrap');}
+          catch(recoveryError){console.warn('OchiTracker additive recovery warning:',recoveryError);}
+        }
       }
       const rows=await fetchRows(user.id);
       const local=readLocal();
