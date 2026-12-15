@@ -13826,6 +13826,43 @@ footer{border-top-color:var(--ot-gold-line)!important;color:#788aa5!important}
 })();
 </script>
 
+<script id="ochi-automatic-recovery-v1">
+/* Owner-only, device-local, checksummed recovery snapshots. Not a replacement for cloud sync or off-device backups. */
+(function(){
+'use strict';
+if(window.__ochiAutomaticRecoveryV1)return;window.__ochiAutomaticRecoveryV1=true;
+const OWNER='fcad588e-c1fe-4656-b2ee-bea2ff5b5c3d',DB='OchiTrackerRecoveryDB',STORE='snapshots',KEEP=3;
+let timer=null,running=false,rerun=false;
+function ownerSession(){try{const a=typeof window.getOchiAuthUser==='function'?window.getOchiAuthUser():null;return !!(a&&a.userId===OWNER&&!window.OCHI_VIEWER_MODE);}catch(_){return false;}}
+function openDB(){return new Promise((resolve,reject)=>{if(!window.indexedDB){reject(new Error('IndexedDB unavailable'));return;}const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains(STORE)){const s=r.result.createObjectStore(STORE,{keyPath:'id'});s.createIndex('createdAt','createdAt',{unique:false});}};r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error||new Error('Recovery database open failed'));});}
+function req(r){return new Promise((resolve,reject)=>{r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error||new Error('Recovery database request failed'));});}
+async function checksum(text){if(!window.crypto||!crypto.subtle)throw new Error('SHA-256 unavailable');const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text));return Array.from(new Uint8Array(h),b=>b.toString(16).padStart(2,'0')).join('');}
+async function build(){if(!Array.isArray(window.trades)||!window.riskSettings)throw new Error('Journal not ready');const evidence=window.OTEvidence&&typeof window.OTEvidence.exportBackup==='function'?await window.OTEvidence.exportBackup():{version:1,records:[],images:[]};const payload={app:'OchiTracker',recoveryVersion:1,createdAt:new Date().toISOString(),trades:window.trades,riskSettings:window.riskSettings,reportHistory:typeof window.loadReportHistory==='function'?window.loadReportHistory():[],evidence};if(!Array.isArray(payload.trades)||!Array.isArray(payload.reportHistory)||!evidence||!Array.isArray(evidence.records)||!Array.isArray(evidence.images))throw new Error('Snapshot validation failed');const serialized=JSON.stringify(payload);return {payload,checksum:await checksum(serialized)};}
+async function save(){
+ if(!ownerSession())return;if(running){rerun=true;return;}running=true;let db=null;
+ try{
+  const built=await build();db=await openDB();
+  const read=db.transaction(STORE,'readonly'),all=await req(read.objectStore(STORE).getAll());
+  all.sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));
+  if(all.length){const latest=all[0],actual=await checksum(JSON.stringify(latest.payload));if(actual===latest.checksum&&latest.checksum===built.checksum)return;}
+  const entry={id:'recovery_'+Date.now()+'_'+Math.random().toString(36).slice(2),createdAt:built.payload.createdAt,checksum:built.checksum,algorithm:'SHA-256',payload:built.payload};
+  await new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).put(entry);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error('Snapshot write failed'));tx.onabort=()=>reject(tx.error||new Error('Snapshot write cancelled'));});
+  const prune=db.transaction(STORE,'readwrite'),store=prune.objectStore(STORE),items=await req(store.getAll());
+  items.sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));items.slice(KEEP).forEach(x=>store.delete(x.id));
+  await new Promise((resolve,reject)=>{prune.oncomplete=resolve;prune.onerror=()=>reject(prune.error||new Error('Retention cleanup failed'));prune.onabort=()=>reject(prune.error||new Error('Retention cleanup cancelled'));});
+ }catch(e){console.warn('OchiTracker automatic recovery snapshot was not completed:',e);}
+ finally{if(db)db.close();running=false;if(rerun){rerun=false;schedule();}}
+}
+function schedule(){if(!ownerSession())return;clearTimeout(timer);timer=setTimeout(save,1800);}
+const saveTrades=window.saveTrades;if(typeof saveTrades==='function')window.saveTrades=function(){const r=saveTrades.apply(this,arguments);if(r!==false)schedule();return r;};
+const saveReports=window.saveReportHistory;if(typeof saveReports==='function')window.saveReportHistory=function(){const r=saveReports.apply(this,arguments);schedule();return r;};
+const saveRisk=window.saveRiskSettings;if(typeof saveRisk==='function')window.saveRiskSettings=function(){const r=saveRisk.apply(this,arguments);schedule();return r;};
+window.addEventListener('focus',()=>{if(ownerSession())schedule();});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ownerSession())schedule();});
+window.addEventListener('online',()=>{if(ownerSession())schedule();});
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{if(ownerSession())schedule();},{once:true});else if(ownerSession())schedule();
+})();
+</script>
 </body>
 </html>
 
