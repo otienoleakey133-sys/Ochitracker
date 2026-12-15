@@ -13490,7 +13490,8 @@ footer{border-top-color:var(--ot-gold-line)!important;color:#788aa5!important}
       const user=await ownerSession();
       const s=state();
       if(s.ownerId!==user.id){s.ownerId=user.id;s.revisions={};s.outbox=[];saveState(s);}
-      const pending=(s.outbox||[]).slice();
+      // Conflicts are deliberately parked for owner review; never retry them automatically.
+      const pending=(s.outbox||[]).filter(item=>item&&item.status!=='conflict').slice();
       for(const item of pending){
         const current=state().outbox||[];
         if(!current.some(x=>x.createdAt===item.createdAt&&String(x.id)===String(item.id)))continue;
@@ -13544,11 +13545,16 @@ footer{border-top-color:var(--ot-gold-line)!important;color:#788aa5!important}
       }
       const remaining=(state().outbox||[]);
       const conflicts=remaining.filter(x=>x.status==='conflict').length;
-      const retries=remaining.filter(x=>x.status!=='conflict').length;
+      const retryItems=remaining.filter(x=>x.status!=='conflict');
+      const retries=retryItems.length;
       if(conflicts)setStatus('SYNC CONFLICT · '+conflicts+' trade change(s) need review. No conflicting cloud record was overwritten.',true);
       else if(retries)setStatus('SYNC QUEUED · '+retries+' trade change(s) will retry automatically.',false);
       else setStatus('CLOUD SYNC VERIFIED · Owner changes are synchronized.',false);
-      if(retries)schedule('retry');
+      if(retries){
+        const maxAttempts=retryItems.reduce((max,item)=>Math.max(max,Number(item.attempts)||0),0);
+        const backoff=Math.min(60000,5000*Math.pow(2,Math.min(4,Math.max(0,maxAttempts-1))));
+        schedule('retry',backoff);
+      }
       return !remaining.length;
     }catch(err){
       setStatus('CLOUD SYNC NOT VERIFIED · '+(err&&err.message?err.message:'Unknown error')+'. Your local journal remains saved.',true);
@@ -13558,10 +13564,11 @@ footer{border-top-color:var(--ot-gold-line)!important;color:#788aa5!important}
       if(syncAgain){syncAgain=false;schedule('queued-change');}
     }
   }
-  function schedule(reason){
+  function schedule(reason,delayOverride){
     if(window.OCHI_VIEWER_MODE)return false;
     clearTimeout(timer);
-    timer=setTimeout(()=>{void processOutbox();},reason==='retry'?5000:500);
+    const delay=Number.isFinite(delayOverride)?Math.max(500,Math.min(60000,delayOverride)):(reason==='retry'?5000:500);
+    timer=setTimeout(()=>{void processOutbox();},delay);
     return true;
   }
   function applyRemote(payload,isViewer){
