@@ -13360,16 +13360,16 @@ footer{border-top-color:var(--ot-gold-line)!important;color:#788aa5!important}
   };
   const saveState=v=>localStorage.setItem(STATE_KEY,JSON.stringify(v));
   const ownerSession=async()=>{
-    if(!window.OCHI_SUPABASE)throw new Error('Secure database connection is unavailable.');
-    const {data,error}=await window.OCHI_SUPABASE.auth.getSession();
+    if(!OCHI_SUPABASE)throw new Error('Secure database connection is unavailable.');
+    const {data,error}=await OCHI_SUPABASE.auth.getSession();
     if(error)throw error;
     const u=data&&data.session&&data.session.user;
     if(!u||u.id!==OWNER)throw new Error('This operation requires the verified OchiTracker owner account.');
     return u;
   };
   const viewerSession=async()=>{
-    if(!window.OCHI_SUPABASE)return null;
-    const {data,error}=await window.OCHI_SUPABASE.auth.getSession();
+    if(!OCHI_SUPABASE)return null;
+    const {data,error}=await OCHI_SUPABASE.auth.getSession();
     if(error)throw error;
     const u=data&&data.session&&data.session.user;
     return u&&u.id!==OWNER?u:null;
@@ -13411,7 +13411,7 @@ footer{border-top-color:var(--ot-gold-line)!important;color:#788aa5!important}
     schedule('owner-local-mutation');
   }
   async function fetchRows(userId){
-    const {data,error}=await window.OCHI_SUPABASE.from('trades')
+    const {data,error}=await OCHI_SUPABASE.from('trades')
       .select('id,user_id,trade_data,created_at,updated_at')
       .eq('user_id',userId);
     if(error)throw error;
@@ -13442,11 +13442,11 @@ footer{border-top-color:var(--ot-gold-line)!important;color:#788aa5!important}
         if(!current.some(x=>x.createdAt===item.createdAt&&String(x.id)===String(item.id)))continue;
         try{
           if(item.action==='insert'){
-            const {data,error}=await window.OCHI_SUPABASE.from('trades')
+            const {data,error}=await OCHI_SUPABASE.from('trades')
               .insert({user_id:user.id,id:String(item.id),trade_data:item.trade})
               .select('id,updated_at,user_id,trade_data').maybeSingle();
             if(error){
-              const {data:existing,error:readError}=await window.OCHI_SUPABASE.from('trades').select('id,updated_at,user_id,trade_data').eq('user_id',user.id).eq('id',String(item.id)).maybeSingle();
+              const {data:existing,error:readError}=await OCHI_SUPABASE.from('trades').select('id,updated_at,user_id,trade_data').eq('user_id',user.id).eq('id',String(item.id)).maybeSingle();
               if(readError)throw readError;
               if(!existing||!same(existing.trade_data,item.trade))throw error;
               removeQueueItem(item.id,item.createdAt);
@@ -13463,11 +13463,11 @@ footer{border-top-color:var(--ot-gold-line)!important;color:#788aa5!important}
             }
             let request;
             if(item.action==='update'){
-              request=window.OCHI_SUPABASE.from('trades').update({trade_data:item.trade})
+              request=OCHI_SUPABASE.from('trades').update({trade_data:item.trade})
                 .eq('user_id',user.id).eq('id',String(item.id)).eq('updated_at',item.baseUpdatedAt)
                 .select('id,updated_at,user_id,trade_data').maybeSingle();
             }else{
-              request=window.OCHI_SUPABASE.from('trades').delete()
+              request=OCHI_SUPABASE.from('trades').delete()
                 .eq('user_id',user.id).eq('id',String(item.id)).eq('updated_at',item.baseUpdatedAt)
                 .select('id').maybeSingle();
             }
@@ -13545,9 +13545,9 @@ footer{border-top-color:var(--ot-gold-line)!important;color:#788aa5!important}
     }
   }
   function subscribe(){
-    if(!window.OCHI_SUPABASE||channel)return;
-    channel=window.OCHI_SUPABASE.channel('ochitracker-trades-live-v2')
-      .on('postgres_changes',{event:'*',schema:'public',table:'trades',filter:'user_id=eq.'+OWNER},payload=>{
+    if(!OCHI_SUPABASE||channel)return;
+    channel=OCHI_SUPABASE.channel('ochitracker-trades-live-v2')
+      .on('postgres_changes',{event:'*',schema:'public',table:'trades',/* no row filter: trades table is owner-only by INSERT/UPDATE/DELETE RLS; full replica identity preserves DELETE keys */},payload=>{
         const isViewer=!!window.OCHI_VIEWER_MODE;
         applyRemote(payload,isViewer);
       })
@@ -13561,13 +13561,13 @@ footer{border-top-color:var(--ot-gold-line)!important;color:#788aa5!important}
       });
   }
   async function bootstrap(){
-    if(booting||!window.OCHI_SUPABASE)return;
+    if(booting||!OCHI_SUPABASE)return;
     booting=true;
     try{
-      const {data,error}=await window.OCHI_SUPABASE.auth.getSession();
+      const {data,error}=await OCHI_SUPABASE.auth.getSession();
       if(error)throw error;
       const user=data&&data.session&&data.session.user;
-      if(!user){if(channel){await window.OCHI_SUPABASE.removeChannel(channel);channel=null;}return;}
+      if(!user){if(channel){await OCHI_SUPABASE.removeChannel(channel);channel=null;}return;}
       subscribe();
       if(user.id!==OWNER)return;
       if(window.OCHI_VIEWER_MODE)return;
@@ -13633,10 +13633,10 @@ footer{border-top-color:var(--ot-gold-line)!important;color:#788aa5!important}
       }catch(e){}
     }
   });
-  if(window.OCHI_SUPABASE){
-    window.OCHI_SUPABASE.auth.onAuthStateChange((event)=>{
+  if(OCHI_SUPABASE){
+    OCHI_SUPABASE.auth.onAuthStateChange((event)=>{
       if(event==='SIGNED_OUT'){
-        if(channel){window.OCHI_SUPABASE.removeChannel(channel);channel=null;}
+        if(channel){OCHI_SUPABASE.removeChannel(channel);channel=null;}
         return;
       }
       if(event==='SIGNED_IN'||event==='TOKEN_REFRESHED')Promise.resolve().then(bootstrap);
