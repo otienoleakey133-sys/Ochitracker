@@ -12980,6 +12980,29 @@ footer{border-top-color:var(--ot-gold-line)!important;color:#788aa5!important}
     }
     notice.textContent = message;
   }
+  function removeViewerHistoryMutationControls(){
+    if(!window.OCHI_VIEWER_MODE)return;
+    const body=document.getElementById('tradeTableBody');
+    if(!body)return;
+    body.querySelectorAll('tr').forEach(row=>{
+      row.querySelectorAll('button[data-trade-manage],button.danger,[data-trade-manage]').forEach(control=>{
+        const cell=control.closest('td,th');
+        if(cell)cell.remove();
+        else control.remove();
+      });
+    });
+  }
+  let viewerHistoryObserver=null;
+  function watchViewerHistoryControls(){
+    removeViewerHistoryMutationControls();
+    const body=document.getElementById('tradeTableBody');
+    if(!body||viewerHistoryObserver)return;
+    viewerHistoryObserver=new MutationObserver(()=>{
+      if(window.OCHI_VIEWER_MODE)removeViewerHistoryMutationControls();
+    });
+    viewerHistoryObserver.observe(body,{childList:true,subtree:true});
+  }
+
   function activateViewerLayout(){
     window.OCHI_VIEWER_MODE = true;
     let style = document.getElementById('ochiViewerModeStyles');
@@ -13011,6 +13034,7 @@ footer{border-top-color:var(--ot-gold-line)!important;color:#788aa5!important}
       document.head.appendChild(style);
     }
     document.body.classList.add('ochi-viewer-mode');
+    watchViewerHistoryControls();
     viewerNotice('READ-ONLY VIEWER ACCOUNT · You can view the published owner journal, dashboard, reports and trade details. Trade editing, deletion, backups, restore and synchronization controls are disabled.', false);
   }
   function deactivateViewerLayout(){
