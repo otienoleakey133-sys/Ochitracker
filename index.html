@@ -2537,6 +2537,17 @@ input, select, textarea { max-width: 100%; }
 .ochi-market-disclaimer{margin-top:12px;padding:11px 13px;border-left:3px solid #f2c861;background:rgba(242,200,97,.06);color:#aabbd0;font-size:12px;line-height:1.6;border-radius:0 8px 8px 0}
 @media(max-width:650px){.ochi-market-controls{grid-template-columns:1fr}.ochi-market-chart{height:470px}.ochi-market-tf button{flex:1}}
 
+/* OchiTracker private-workstream presentation controls.
+   Conceals dashboard surfaces only; preserves underlying data and logic.
+   These UI rules are not a substitute for database authorization/RLS. */
+#riskEngine>.grid.risk-grid{display:none!important}
+#tradeManagementLab,#tradeManagementOverlay,.trade-management-overlay{display:none!important}
+#history .trade-manage-btn,
+#history th:nth-child(11),
+#history td:nth-child(11){display:none!important}
+#ochiCloud,#historicalDataCenter,#dataProtection,
+.ochi-sidebar nav[aria-label="Data management"]{display:none!important}
+.ochi-sidebar a[href="#tradeManagementLab"]{display:none!important}
 </style>
 <style>
 /* 7.13 layout refinement */
@@ -3808,6 +3819,7 @@ button:disabled{opacity:.58;cursor:wait;filter:saturate(.6)}
 <select id="reportType">
 <option value="weekly">Weekly Report</option>
 <option value="monthly">Monthly Report</option>
+<option value="yearly">Yearly Report</option>
 </select>
 </div>
 <div class="field">
@@ -6900,7 +6912,11 @@ function availablePeriods(){
         `${t.date}T00:00:00`
       );
 
-    if(type==="monthly"){
+    if(type==="yearly"){
+
+      set.add(String(d.getFullYear()));
+
+    }else if(type==="monthly"){
 
       set.add(
         `${d.getFullYear()}-${
@@ -7007,6 +7023,12 @@ function reportTrades(type,period){
       new Date(
         `${t.date}T00:00:00`
       );
+
+    if(type==="yearly"){
+
+      return String(d.getFullYear())===period;
+
+    }
 
     if(type==="monthly"){
 
@@ -8465,8 +8487,7 @@ function renderSessionTimeIntelligence(){
     ["Sessions",sessionStats.length,"Distinct session groups."],
     ["Best Session",bestSession?bestSession.key:"—",bestSession?`${bestSession.net>=0?money(bestSession.net):money(bestSession.net)} · ${bestSession.avgR.toFixed(2)}R avg`:"Need recorded trades."],
     ["Best Day",bestDay?bestDay.key:"—",bestDay?`${money(bestDay.net)} · ${bestDay.winRate.toFixed(1)}% win rate`:"Need recorded trades."],
-    ["Timed Trades",timed.length,"Trades with an Entry Time recorded."],
-    ["Best Hour",hourStats.length?hourStats[0].key:"—",hourStats.length?`${money(hourStats[0].net)} · ${hourStats[0].avgR.toFixed(2)}R avg`:"Add Entry Time to future trades."]
+    // Entry-time analytics remain available internally; dashboard cards are intentionally omitted.
   ];
   target.innerHTML=`
     <div class="trade-management-grid" style="margin-top:12px;">
@@ -8474,7 +8495,7 @@ function renderSessionTimeIntelligence(){
     </div>
     ${renderTimeBucketTable("Session Performance",sessionStats)}
     ${renderTimeBucketTable("Day-of-Week Performance",dayStats)}
-    ${renderTimeBucketTable("Entry-Time Performance",hourStats,"No Entry Time has been recorded yet. New trades can now include an Entry Time.")}
+    <!-- Entry-time performance presentation intentionally omitted. -->
     <div class="info-box" style="margin-top:12px;"><strong>Important:</strong> this is historical analysis only. A strong session/day/hour in past trades does not guarantee future performance.</div>`;
 }
 
