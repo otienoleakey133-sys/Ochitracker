@@ -3297,10 +3297,43 @@ button:disabled{opacity:.58;cursor:wait;filter:saturate(.6)}
 </div>
 </div>
 </div>
-<!-- MARKET CONTEXT -->
+<!-- EXECUTION & POSITION DETAILS -->
 <div class="form-block">
 <div class="form-block-title">
 <span>02</span>
+        Execution &amp; Position Details
+      </div>
+<div class="form-grid">
+<div class="field">
+<label>Entry Price</label>
+<input id="entryPrice" min="0" placeholder="Actual entry price" step="any" type="number"/>
+</div>
+<div class="field">
+<label>Stop Loss Price</label>
+<input id="stopLoss" min="0" placeholder="Stop loss level" step="any" type="number"/>
+</div>
+<div class="field">
+<label>Take Profit Price</label>
+<input id="takeProfit" min="0" placeholder="Target price" step="any" type="number"/>
+</div>
+<div class="field">
+<label>Exit Price</label>
+<input id="exitPrice" min="0" placeholder="Actual exit price" step="any" type="number"/>
+</div>
+<div class="field">
+<label>Position Size (lots)</label>
+<input id="positionSize" min="0" placeholder="e.g. 0.10" step="any" type="number"/>
+</div>
+<div class="field">
+<label>Leverage (optional)</label>
+<input id="leverage" min="0" placeholder="e.g. 1:100 or 100" step="any" type="text"/>
+</div>
+</div>
+</div>
+<!-- MARKET CONTEXT -->
+<div class="form-block">
+<div class="form-block-title">
+<span>03</span>
         Market Context
       </div>
 <div class="form-grid">
@@ -3373,7 +3406,7 @@ button:disabled{opacity:.58;cursor:wait;filter:saturate(.6)}
 <!-- DISCIPLINE -->
 <div class="form-block">
 <div class="form-block-title">
-<span>03</span>
+<span>04</span>
         Execution &amp; Discipline
       </div>
 <div class="form-grid">
@@ -5154,6 +5187,13 @@ document
         ),
 
       rMultiple:r,
+
+      entryPrice:document.getElementById("entryPrice").value.trim()==="" ? null : safeNumber(document.getElementById("entryPrice").value),
+      stopLoss:document.getElementById("stopLoss").value.trim()==="" ? null : safeNumber(document.getElementById("stopLoss").value),
+      takeProfit:document.getElementById("takeProfit").value.trim()==="" ? null : safeNumber(document.getElementById("takeProfit").value),
+      exitPrice:document.getElementById("exitPrice").value.trim()==="" ? null : safeNumber(document.getElementById("exitPrice").value),
+      positionSize:document.getElementById("positionSize").value.trim()==="" ? null : safeNumber(document.getElementById("positionSize").value),
+      leverage:document.getElementById("leverage").value.trim() || null,
 
       d1Bias:
         document.getElementById("d1Bias").value,
@@ -8705,6 +8745,12 @@ function showTradeReview(tradeId){
     ["Result",result],
     ["P/L",money(profit)],
     ["Risk",money(risk)],
+    ["Entry Price",trade.entryPrice ?? "Not recorded"],
+    ["Stop Loss",trade.stopLoss ?? "Not recorded"],
+    ["Take Profit",trade.takeProfit ?? "Not recorded"],
+    ["Exit Price",trade.exitPrice ?? "Not recorded"],
+    ["Position Size",trade.positionSize===null || trade.positionSize===undefined ? "Not recorded" : `${safeNumber(trade.positionSize)} lots`],
+    ["Leverage",trade.leverage || "Not recorded"],
     ["R Multiple",`${r.toFixed(2)}R`],
     ["D1 Bias",trade.d1Bias||"Not recorded"],
     ["4H Structure",trade.structure4h||"Not recorded"],
@@ -8731,6 +8777,31 @@ function showTradeReview(tradeId){
     ["TP After Manual Exit",trade.tpReachedAfterManual||"Unknown"],
     ["Management Grade",trade.managementGrade||"Not rated"]
   ];
+
+  // Include any future or legacy trade properties not yet represented above.
+  // This keeps viewer detail pages complete as the journal evolves.
+  const explicitlyDisplayedKeys = new Set([
+    "date","pair","direction","session","entryTime","result","profit","risk",
+    "entryPrice","stopLoss","takeProfit","exitPrice","positionSize","leverage",
+    "rMultiple","d1Bias","structure4h","poi4h","liquiditySweep","mss15",
+    "entryModel","marketCondition","ruleFollowed","earlyEntry","fomo","revenge",
+    "newsViolation","managementStatus","exitType","movedToBE","beTriggerR",
+    "partialTaken","manualExit","exitReason","plannedTPR","mfeR","maeR",
+    "tpReachedAfterManual","managementGrade","notes","managementNotes"
+  ]);
+  const additionalFields = Object.entries(trade)
+    .filter(([key,value]) =>
+      key !== "id" &&
+      !explicitlyDisplayedKeys.has(key) &&
+      value !== null &&
+      value !== undefined &&
+      String(value).trim() !== ""
+    )
+    .map(([key,value]) => [
+      key.replace(/([A-Z])/g," $1").replace(/^./,c=>c.toUpperCase()),
+      typeof value === "object" ? JSON.stringify(value) : String(value)
+    ]);
+  fields.push(...additionalFields);
 
   grid.innerHTML=fields.map(([label,value])=>`
     <div class="trade-review-card">
