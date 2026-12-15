@@ -13336,6 +13336,318 @@ footer{border-top-color:var(--ot-gold-line)!important;color:#788aa5!important}
 })();
 </script>
 
+
+<script id="ochi-live-sync-v2">
+/* OchiTracker live sync v2.
+   Owner-only mutation outbox; authenticated read-only viewers; realtime delivery.
+   Never performs blind upserts or snapshot-based deletes. */
+(function(){
+  'use strict';
+  const OWNER=window.OCHI_PUBLISHED_OWNER_ID||'fcad588e-c1fe-4656-b2ee-bea2ff5b5c3d';
+  const DATA_KEY='ochiTrades';
+  const STATE_KEY='ochiCloudLiveSyncV2';
+  let channel=null, booting=false, syncing=false, syncAgain=false, timer=null;
+  const stable=value=>{
+    if(Array.isArray(value))return value.map(stable);
+    if(value&&typeof value==='object'){
+      const out={}; Object.keys(value).sort().forEach(k=>out[k]=stable(value[k])); return out;
+    }
+    return value;
+  };
+  const same=(a,b)=>JSON.stringify(stable(a))===JSON.stringify(stable(b));
+  const state=()=>{
+    try{const v=JSON.parse(localStorage.getItem(STATE_KEY)||'{}');return v&&typeof v==='object'?v:{ };}catch(e){return {};}
+  };
+  const saveState=v=>localStorage.setItem(STATE_KEY,JSON.stringify(v));
+  const ownerSession=async()=>{
+    if(!window.OCHI_SUPABASE)throw new Error('Secure database connection is unavailable.');
+    const {data,error}=await window.OCHI_SUPABASE.auth.getSession();
+    if(error)throw error;
+    const u=data&&data.session&&data.session.user;
+    if(!u||u.id!==OWNER)throw new Error('This operation requires the verified OchiTracker owner account.');
+    return u;
+  };
+  const viewerSession=async()=>{
+    if(!window.OCHI_SUPABASE)return null;
+    const {data,error}=await window.OCHI_SUPABASE.auth.getSession();
+    if(error)throw error;
+    const u=data&&data.session&&data.session.user;
+    return u&&u.id!==OWNER?u:null;
+  };
+  const localRows=()=>Array.isArray(window.trades)?window.trades:[];
+  const readLocal=()=>{try{const v=JSON.parse(localStorage.getItem(DATA_KEY)||'[]');return Array.isArray(v)?v:[];}catch(e){return [];}};
+  const writeLocal=rows=>{
+    window.trades=rows;
+    localStorage.setItem(DATA_KEY,JSON.stringify(rows));
+    if(typeof window.renderEverything==='function')window.renderEverything();
+  };
+  const setStatus=(msg,isError)=>{
+    if(typeof window.setOchiSyncMessage==='function')window.setOchiSyncMessage(msg,!!isError);
+    else if(typeof window.setOchiAccountMessage==='function')window.setOchiAccountMessage(msg,!!isError);
+  };
+  const queueFor=(id)=>{const s=state();return (s.outbox||[]).find(x=>String(x.id)===String(id))||null;};
+  function enqueueChanges(before,after){
+    const s=state();s.ownerId=OWNER;s.revisions=s.revisions||{};s.outbox=s.outbox||[];
+    const oldMap=new Map(before.map(t=>[String(t&&t.id),t]));
+    const newMap=new Map(after.map(t=>[String(t&&t.id),t]));
+    const ids=new Set([...oldMap.keys(),...newMap.keys()]);
+    for(const id of ids){
+      if(!id||id==='undefined'||id==='null')continue;
+      const oldTrade=oldMap.get(id),newTrade=newMap.get(id);
+      let action=null;
+      if(!oldTrade&&newTrade)action='insert';
+      else if(oldTrade&&!newTrade)action='delete';
+      else if(oldTrade&&newTrade&&!same(oldTrade,newTrade))action='update';
+      if(!action)continue;
+      const previous=s.outbox.findIndex(x=>String(x.id)===id);
+      const existing=previous>=0?s.outbox[previous]:null;
+      const base=existing?existing.baseUpdatedAt:(s.revisions[id]||null);
+      const item={id,action,trade:newTrade?JSON.parse(JSON.stringify(newTrade)):null,baseUpdatedAt:base,createdAt:new Date().toISOString(),status:'pending',attempts:0};
+      if(action==='insert')item.baseUpdatedAt=null;
+      if(previous>=0)s.outbox.splice(previous,1);
+      s.outbox.push(item);
+    }
+    saveState(s);
+    schedule('owner-local-mutation');
+  }
+  async function fetchRows(userId){
+    const {data,error}=await window.OCHI_SUPABASE.from('trades')
+      .select('id,user_id,trade_data,created_at,updated_at')
+      .eq('user_id',userId);
+    if(error)throw error;
+    if(!Array.isArray(data))throw new Error('Cloud returned an invalid trade snapshot.');
+    return data;
+  }
+  function replaceQueueItem(id,patch){
+    const s=state();s.outbox=s.outbox||[];
+    const i=s.outbox.findIndex(x=>String(x.id)===String(id));
+    if(i>=0)s.outbox[i]={...s.outbox[i],...patch};
+    saveState(s);
+  }
+  function removeQueueItem(id,createdAt){
+    const s=state();s.outbox=(s.outbox||[]).filter(x=>!(String(x.id)===String(id)&&(!createdAt||x.createdAt===createdAt)));
+    saveState(s);
+  }
+  async function processOutbox(){
+    if(syncing){syncAgain=true;return false;}
+    if(!navigator.onLine){setStatus('AUTOSAVE QUEUED · Your local change is saved and will synchronize when the connection returns.',false);return false;}
+    syncing=true;syncAgain=false;
+    try{
+      const user=await ownerSession();
+      const s=state();
+      if(s.ownerId!==user.id){s.ownerId=user.id;s.revisions={};s.outbox=[];saveState(s);}
+      const pending=(s.outbox||[]).slice();
+      for(const item of pending){
+        const current=state().outbox||[];
+        if(!current.some(x=>x.createdAt===item.createdAt&&String(x.id)===String(item.id)))continue;
+        try{
+          if(item.action==='insert'){
+            const {data,error}=await window.OCHI_SUPABASE.from('trades')
+              .insert({user_id:user.id,id:String(item.id),trade_data:item.trade})
+              .select('id,updated_at,user_id,trade_data').maybeSingle();
+            if(error){
+              const {data:existing,error:readError}=await window.OCHI_SUPABASE.from('trades').select('id,updated_at,user_id,trade_data').eq('user_id',user.id).eq('id',String(item.id)).maybeSingle();
+              if(readError)throw readError;
+              if(!existing||!same(existing.trade_data,item.trade))throw error;
+              removeQueueItem(item.id,item.createdAt);
+              const st=state();st.revisions[item.id]=existing.updated_at;saveState(st);
+            }else{
+              if(!data||data.user_id!==user.id||!same(data.trade_data,item.trade))throw new Error('Inserted trade did not pass identity/content verification.');
+              removeQueueItem(item.id,item.createdAt);
+              const st=state();st.revisions[item.id]=data.updated_at;saveState(st);
+            }
+          }else{
+            if(!item.baseUpdatedAt){
+              replaceQueueItem(item.id,{status:'conflict',lastError:'No verified cloud version is available for this edit/delete. No cloud change was made.'});
+              continue;
+            }
+            let request;
+            if(item.action==='update'){
+              request=window.OCHI_SUPABASE.from('trades').update({trade_data:item.trade})
+                .eq('user_id',user.id).eq('id',String(item.id)).eq('updated_at',item.baseUpdatedAt)
+                .select('id,updated_at,user_id,trade_data').maybeSingle();
+            }else{
+              request=window.OCHI_SUPABASE.from('trades').delete()
+                .eq('user_id',user.id).eq('id',String(item.id)).eq('updated_at',item.baseUpdatedAt)
+                .select('id').maybeSingle();
+            }
+            const {data,error}=await request;
+            if(error)throw error;
+            if(item.action==='update'&&data&&data.user_id===user.id&&same(data.trade_data,item.trade)){
+              removeQueueItem(item.id,item.createdAt);
+              const st=state();st.revisions[item.id]=data.updated_at;saveState(st);
+            }else if(item.action==='delete'&&data&&String(data.id)===String(item.id)){
+              removeQueueItem(item.id,item.createdAt);
+              const st=state();delete st.revisions[item.id];saveState(st);
+            }else{
+              replaceQueueItem(item.id,{status:'conflict',lastError:'The cloud version changed on another device. This operation was not applied.'});
+            }
+          }
+        }catch(err){
+          const attempts=(Number(item.attempts)||0)+1;
+          replaceQueueItem(item.id,{status:'retry',attempts,lastError:err&&err.message?err.message:'Cloud sync failed'});
+        }
+      }
+      const remaining=(state().outbox||[]);
+      const conflicts=remaining.filter(x=>x.status==='conflict').length;
+      const retries=remaining.filter(x=>x.status!=='conflict').length;
+      if(conflicts)setStatus('SYNC CONFLICT · '+conflicts+' trade change(s) need review. No conflicting cloud record was overwritten.',true);
+      else if(retries)setStatus('SYNC QUEUED · '+retries+' trade change(s) will retry automatically.',false);
+      else setStatus('CLOUD SYNC VERIFIED · Owner changes are synchronized.',false);
+      if(retries)schedule('retry');
+      return !remaining.length;
+    }catch(err){
+      setStatus('CLOUD SYNC NOT VERIFIED · '+(err&&err.message?err.message:'Unknown error')+'. Your local journal remains saved.',true);
+      return false;
+    }finally{
+      syncing=false;
+      if(syncAgain){syncAgain=false;schedule('queued-change');}
+    }
+  }
+  function schedule(reason){
+    if(window.OCHI_VIEWER_MODE)return false;
+    clearTimeout(timer);
+    timer=setTimeout(()=>{void processOutbox();},reason==='retry'?5000:500);
+    return true;
+  }
+  function applyRemote(payload,isViewer){
+    const type=payload&&payload.eventType;
+    const row=type==='DELETE'?payload.old:payload.new;
+    if(!row||row.user_id!==OWNER)return;
+    const id=String(row.id||row.trade_data&&row.trade_data.id||'');
+    if(!id)return;
+    if(!isViewer&&queueFor(id)){
+      replaceQueueItem(id,{status:'conflict',lastError:'Another device changed this trade while a local change was pending.'});
+      setStatus('SYNC CONFLICT · Trade '+id+' changed on another device. Your local edit was retained; no automatic overwrite occurred.',true);
+      return;
+    }
+    let list=localRows().slice();
+    if(type==='DELETE'){
+      list=list.filter(t=>String(t&&t.id)!==id);
+      if(!isViewer)localStorage.removeItem('ochiDeletedTrade_'+id);
+      if(!isViewer){const st=state();delete st.revisions[id];saveState(st);}
+    }else{
+      const trade=row.trade_data&&typeof row.trade_data==='object'?{...row.trade_data,id:row.trade_data.id??id}:null;
+      if(!trade)return;
+      const index=list.findIndex(t=>String(t&&t.id)===id);
+      if(index>=0)list[index]=trade;else list.push(trade);
+      if(!isViewer){const st=state();st.revisions=st.revisions||{};st.revisions[id]=row.updated_at;saveState(st);}
+    }
+    if(isViewer){
+      window.trades=list;
+      if(typeof window.renderEverything==='function')window.renderEverything();
+      const n=document.getElementById('ochiViewerNotice');
+      if(n)n.textContent='READ-ONLY LIVE VIEW · '+list.length+' published trade(s). Updates from the owner appear automatically.';
+    }else{
+      localStorage.setItem(DATA_KEY,JSON.stringify(list));
+      window.trades=list;
+      if(typeof window.renderEverything==='function')window.renderEverything();
+    }
+  }
+  function subscribe(){
+    if(!window.OCHI_SUPABASE||channel)return;
+    channel=window.OCHI_SUPABASE.channel('ochitracker-trades-live-v2')
+      .on('postgres_changes',{event:'*',schema:'public',table:'trades',filter:'user_id=eq.'+OWNER},payload=>{
+        const isViewer=!!window.OCHI_VIEWER_MODE;
+        applyRemote(payload,isViewer);
+      })
+      .subscribe((status)=>{
+        if(status==='SUBSCRIBED'){
+          if(window.OCHI_VIEWER_MODE){
+            const n=document.getElementById('ochiViewerNotice');
+            if(n)n.textContent='READ-ONLY LIVE VIEW · Live connection active. Owner trade changes will appear automatically.';
+          }
+        }
+      });
+  }
+  async function bootstrap(){
+    if(booting||!window.OCHI_SUPABASE)return;
+    booting=true;
+    try{
+      const {data,error}=await window.OCHI_SUPABASE.auth.getSession();
+      if(error)throw error;
+      const user=data&&data.session&&data.session.user;
+      if(!user){if(channel){await window.OCHI_SUPABASE.removeChannel(channel);channel=null;}return;}
+      subscribe();
+      if(user.id!==OWNER)return;
+      if(window.OCHI_VIEWER_MODE)return;
+      // Let the existing safe additive recovery run first; then establish version baselines.
+      if(typeof window.autoImportOchiCloudTrades==='function'){
+        try{await window.autoImportOchiCloudTrades('live-sync bootstrap');}catch(e){}
+      }
+      const rows=await fetchRows(user.id);
+      const local=readLocal();
+      const byId=new Map(local.map(t=>[String(t&&t.id),t]));
+      const st=state();st.ownerId=user.id;st.revisions=st.revisions||{};st.outbox=st.outbox||[];
+      for(const row of rows){
+        const id=String(row.id);
+        const localTrade=byId.get(id);
+        const queued=st.outbox.find(x=>String(x.id)===id);
+        if(localTrade&&same(localTrade,row.trade_data)){
+          st.revisions[id]=row.updated_at;
+        }else if(!queued){
+          // Preserve mismatches for explicit review. Never infer that either copy should win.
+          st.outbox.push({id,action:'update',trade:localTrade||null,baseUpdatedAt:null,createdAt:new Date().toISOString(),status:'conflict',lastError:'Local and cloud versions differ; automatic overwrite is disabled.'});
+        }
+      }
+      saveState(st);
+      // New local-only trades are safe to create only after the snapshot proved their IDs absent.
+      for(const trade of local){
+        const id=String(trade&&trade.id);
+        if(id&&id!=='undefined'&&!rows.some(r=>String(r.id)===id)&&!st.outbox.some(x=>String(x.id)===id)){
+          st.outbox.push({id,action:'insert',trade,baseUpdatedAt:null,createdAt:new Date().toISOString(),status:'pending',attempts:0});
+        }
+      }
+      saveState(st);
+      schedule('bootstrap');
+    }catch(err){
+      setStatus('LIVE SYNC INITIALIZATION NEEDS ATTENTION · '+(err&&err.message?err.message:'Unknown error'),true);
+    }finally{booting=false;}
+  }
+  // Wrap the existing local save without changing its local-first safety behavior.
+  const originalSave=window.saveTrades;
+  if(typeof originalSave==='function'&&!originalSave.__liveSyncV2){
+    const wrapped=function(){
+      const before=readLocal().map(t=>JSON.parse(JSON.stringify(t)));
+      const result=originalSave.apply(this,arguments);
+      if(result===false)return false;
+      const account=typeof window.getOchiAuthUser==='function'?window.getOchiAuthUser():null;
+      if(account&&account.userId===OWNER&&!window.OCHI_VIEWER_MODE){
+        try{enqueueChanges(before,readLocal());}catch(err){setStatus('LOCAL CHANGE SAVED · Cloud queue could not be prepared: '+err.message,true);}
+      }
+      return result;
+    };
+    wrapped.__liveSyncV2=true;window.saveTrades=wrapped;
+  }
+  // Replace insert-only scheduler with the guarded operation outbox.
+  window.scheduleOchiCloudAutomaticSync=schedule;
+  window.syncOchiCloudAutomatically=processOutbox;
+  window.addEventListener('online',()=>schedule('online'));
+  window.addEventListener('focus',()=>schedule('focus'));
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')schedule('resume');});
+  window.addEventListener('storage',event=>{
+    if(event.key===DATA_KEY&&event.newValue){
+      try{
+        const rows=JSON.parse(event.newValue);
+        if(Array.isArray(rows)&&!window.OCHI_VIEWER_MODE){window.trades=rows;if(typeof window.renderEverything==='function')window.renderEverything();}
+      }catch(e){}
+    }
+  });
+  if(window.OCHI_SUPABASE){
+    window.OCHI_SUPABASE.auth.onAuthStateChange((event)=>{
+      if(event==='SIGNED_OUT'){
+        if(channel){window.OCHI_SUPABASE.removeChannel(channel);channel=null;}
+        return;
+      }
+      if(event==='SIGNED_IN'||event==='TOKEN_REFRESHED')Promise.resolve().then(bootstrap);
+    });
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bootstrap,{once:true});
+  else Promise.resolve().then(bootstrap);
+  window.addEventListener('load',bootstrap,{once:true});
+})();
+</script>
+
 </body>
 </html>
 
