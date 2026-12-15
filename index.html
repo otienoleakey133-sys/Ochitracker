@@ -13374,10 +13374,10 @@ footer{border-top-color:var(--ot-gold-line)!important;color:#788aa5!important}
     const u=data&&data.session&&data.session.user;
     return u&&u.id!==OWNER?u:null;
   };
-  const localRows=()=>Array.isArray(window.trades)?window.trades:[];
+  const localRows=()=>Array.isArray(trades)?trades:[];
   const readLocal=()=>{try{const v=JSON.parse(localStorage.getItem(DATA_KEY)||'[]');return Array.isArray(v)?v:[];}catch(e){return [];}};
   const writeLocal=rows=>{
-    window.trades=rows;
+    trades=rows;
     localStorage.setItem(DATA_KEY,JSON.stringify(rows));
     if(typeof window.renderEverything==='function')window.renderEverything();
   };
@@ -13534,13 +13534,13 @@ footer{border-top-color:var(--ot-gold-line)!important;color:#788aa5!important}
       if(!isViewer){const st=state();st.revisions=st.revisions||{};st.revisions[id]=row.updated_at;saveState(st);}
     }
     if(isViewer){
-      window.trades=list;
+      trades=list;
       if(typeof window.renderEverything==='function')window.renderEverything();
       const n=document.getElementById('ochiViewerNotice');
       if(n)n.textContent='READ-ONLY LIVE VIEW · '+list.length+' published trade(s). Updates from the owner appear automatically.';
     }else{
       localStorage.setItem(DATA_KEY,JSON.stringify(list));
-      window.trades=list;
+      trades=list;
       if(typeof window.renderEverything==='function')window.renderEverything();
     }
   }
@@ -13629,7 +13629,7 @@ footer{border-top-color:var(--ot-gold-line)!important;color:#788aa5!important}
     if(event.key===DATA_KEY&&event.newValue){
       try{
         const rows=JSON.parse(event.newValue);
-        if(Array.isArray(rows)&&!window.OCHI_VIEWER_MODE){window.trades=rows;if(typeof window.renderEverything==='function')window.renderEverything();}
+        if(Array.isArray(rows)&&!window.OCHI_VIEWER_MODE){trades=rows;if(typeof window.renderEverything==='function')window.renderEverything();}
       }catch(e){}
     }
   });
