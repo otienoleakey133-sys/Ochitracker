@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>OchiTracker — Redirecting</title>
+<style>
+:root{color-scheme:dark}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#07111f;color:#edf4ff;font:16px system-ui,sans-serif}.card{max-width:520px;margin:24px;padding:28px;border:1px solid #28415f;border-radius:18px;background:#0d1b2d}h1{margin-top:0;font-size:22px}p{color:#b7c7dc;line-height:1.6}a{color:#70caff}
+</style>
+<script>
+(function(){
+var path=window.location.pathname;
+var prefix='/ochitracker/';
+if(path.toLowerCase().indexOf(prefix)===0){
+ var suffix=path.slice(prefix.length);
+ window.location.replace('/Ochitracker/'+suffix+window.location.search+window.location.hash);
+}
+})();
+</script>
+</head>
+<body>
+<main class="card">
+<h1>OchiTracker address updated</h1>
+<p>The preview address may have used different capitalization. Open the canonical project address below.</p>
+<p><a href="/Ochitracker/">Open OchiTracker preview</a></p>
+</main>
+</body>
+</html>
