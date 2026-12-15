@@ -4435,6 +4435,15 @@ button:disabled{opacity:.58;cursor:wait;filter:saturate(.6)}
 <strong>Safe merge:</strong> Merge Trades adds missing trades from a selected phone backup and keeps existing trades and Risk Engine settings. It does not perform a full restore or overwrite settings.
 </div>
 <div class="preview" id="backupPreview"></div>
+<div class="card" id="ochiRecoveryControls" data-owner-only style="margin-top:13px;border:1px solid rgba(64,216,255,.24);">
+<h3>🛡️ Automatic Recovery &amp; Integrity</h3>
+<div class="muted small">Verify locally stored recovery copies before any recovery. Recovery first preserves the current browser data as a separate recovery point.</div>
+<div class="button-row" style="margin-top:11px">
+<button class="secondary" type="button" onclick="runOchiRecoveryIntegrityCheck()">Verify Recovery Copies</button>
+<button class="warning" type="button" onclick="recoverOchiLatestVerifiedSnapshot()">Recover Latest Verified Copy</button>
+</div>
+<div class="info-box" id="ochiRecoveryStatus" role="status" aria-live="polite" style="margin-top:10px">Recovery status has not been checked on this device.</div>
+</div>
 </div>
 <div style="height:13px"></div>
 <div class="card">
@@ -13861,6 +13870,80 @@ window.addEventListener('focus',()=>{if(ownerSession())schedule();});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ownerSession())schedule();});
 window.addEventListener('online',()=>{if(ownerSession())schedule();});
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{if(ownerSession())schedule();},{once:true});else if(ownerSession())schedule();
+})();
+</script>
+<script id="ochi-controlled-recovery-v2">
+(function(){
+'use strict';
+const OWNER='fcad588e-c1fe-4656-b2ee-bea2ff5b5c3d',DB='OchiTrackerRecoveryDB',STORE='snapshots',KEEP=3;
+function isOwner(){try{const a=typeof getOchiAuthUser==='function'?getOchiAuthUser():null;return !!(a&&a.userId===OWNER&&!window.OCHI_VIEWER_MODE);}catch(_){return false;}}
+function setStatus(message,isError){const el=document.getElementById('ochiRecoveryStatus');if(el){el.textContent=message;el.style.borderColor=isError?'rgba(255,100,100,.4)':'rgba(64,216,255,.24)';}}
+function dbOpen(){return new Promise((resolve,reject)=>{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains(STORE)){const st=r.result.createObjectStore(STORE,{keyPath:'id'});st.createIndex('createdAt','createdAt',{unique:false});}};r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error||new Error('Recovery storage unavailable'));});}
+function req(r){return new Promise((resolve,reject)=>{r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error||new Error('Recovery storage read failed'));});}
+function txDone(tx){return new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error('Recovery storage transaction failed'));tx.onabort=()=>reject(tx.error||new Error('Recovery storage transaction cancelled'));});}
+async function hash(text){if(!crypto||!crypto.subtle)throw new Error('SHA-256 verification is not supported in this browser');const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text));return Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join('');}
+function validPayload(p){return !!(p&&p.app==='OchiTracker'&&p.recoveryVersion===1&&Array.isArray(p.trades)&&p.riskSettings&&typeof p.riskSettings==='object'&&!Array.isArray(p.riskSettings)&&Array.isArray(p.reportHistory)&&p.evidence&&Array.isArray(p.evidence.records)&&Array.isArray(p.evidence.images));}
+async function allRows(db){return await req(db.transaction(STORE,'readonly').objectStore(STORE).getAll());}
+async function verifyRows(rows){const results=[];for(const row of rows){try{const actual=await hash(JSON.stringify(row.payload));const ok=actual===row.checksum&&row.algorithm==='SHA-256'&&validPayload(row.payload);results.push({row,ok});}catch(e){results.push({row,ok:false,reason:String(e.message||e)});}}results.sort((a,b)=>String(b.row.createdAt).localeCompare(String(a.row.createdAt)));return results;}
+async function writeCurrentRecoveryPoint(db){
+ const evidence=window.OTEvidence&&typeof window.OTEvidence.exportBackup==='function'?await window.OTEvidence.exportBackup():{version:1,records:[],images:[]};
+ const payload={app:'OchiTracker',recoveryVersion:1,createdAt:new Date().toISOString(),trades:trades,riskSettings:riskSettings,reportHistory:typeof loadReportHistory==='function'?loadReportHistory():[],evidence};
+ if(!validPayload(payload))throw new Error('Current data did not pass recovery pre-checks');
+ const entry={id:'recovery_pre_restore_'+Date.now()+'_'+Math.random().toString(36).slice(2),createdAt:payload.createdAt,algorithm:'SHA-256',checksum:await hash(JSON.stringify(payload)),payload};
+ const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).put(entry);await txDone(tx);
+}
+window.runOchiRecoveryIntegrityCheck=async function(){
+ if(!isOwner()){setStatus('Owner authorization required. Recovery tools are unavailable to viewer accounts.',true);return;}
+ let db;
+ try{db=await dbOpen();const rows=await allRows(db);if(!rows.length){setStatus('No automatic recovery copies are stored on this device yet. Keep the app open after making a change so the first copy can be created.');return;}
+ const checked=await verifyRows(rows),good=checked.filter(x=>x.ok),bad=checked.length-good.length,latest=good[0];
+ setStatus('Integrity check complete: '+good.length+' verified copy/copies; '+bad+' failed or invalid. '+(latest?'Latest verified copy: '+new Date(latest.row.createdAt).toLocaleString()+'.':'No verified recovery copy is available.'),bad>0||!latest);
+ }catch(e){setStatus('Integrity check could not complete: '+String(e.message||e),true);}finally{if(db)db.close();}
+};
+window.recoverOchiLatestVerifiedSnapshot=async function(){
+ if(!isOwner()){setStatus('Owner authorization required. Viewer accounts cannot recover data.',true);return;}
+ let db;
+ try{
+  db=await dbOpen();const rows=await allRows(db);const checked=await verifyRows(rows);const latest=checked.find(x=>x.ok);
+  if(!latest)throw new Error('No valid, checksum-verified recovery copy is available.');
+  const p=latest.row.payload;
+  const date=new Date(latest.row.createdAt).toLocaleString();
+  const summary='Snapshot: '+date+'\nTrades: '+p.trades.length+'\nReports: '+p.reportHistory.length+'\nEvidence records: '+p.evidence.records.length+'\nScreenshots: '+p.evidence.images.length;
+  if(!confirm('RECOVER VERIFIED OCHITRACKER DATA?\n\n'+summary+'\n\nThis will replace this browser’s current journal, Risk Engine settings, report history and evidence. A separate recovery point of the current data will be saved first.'))return;
+  const phrase=prompt('To authorize this recovery, type exactly: RECOVER OCHITRACKER');
+  if(phrase!=='RECOVER OCHITRACKER'){setStatus('Recovery cancelled. No application data was changed.',true);return;}
+  if(!validPayload(p))throw new Error('Snapshot structure failed validation.');
+  await writeCurrentRecoveryPoint(db);
+  const nextTrades=typeof normalizeTrades==='function'?normalizeTrades(p.trades):p.trades;
+  const nextRisk={...defaultRiskSettings,...p.riskSettings};
+  const nextReports=p.reportHistory.slice(0,50);
+  const previous={trades:localStorage.getItem(TRADE_KEY),risk:localStorage.getItem(RISK_KEY),reports:localStorage.getItem(REPORT_KEY)};
+  const preflightKey='__ochiRecoveryPreflightV2';
+  localStorage.setItem(preflightKey,JSON.stringify({trades:nextTrades,risk:nextRisk,reports:nextReports}));
+  localStorage.removeItem(preflightKey);
+  if(window.OTEvidence&&typeof window.OTEvidence.restoreBackup==='function')await window.OTEvidence.restoreBackup(p.evidence);
+  try{
+   localStorage.setItem(TRADE_KEY,JSON.stringify(nextTrades));
+   localStorage.setItem(RISK_KEY,JSON.stringify(nextRisk));
+   localStorage.setItem(REPORT_KEY,JSON.stringify(nextReports));
+  }catch(writeError){
+   if(previous.trades===null)localStorage.removeItem(TRADE_KEY);else localStorage.setItem(TRADE_KEY,previous.trades);
+   if(previous.risk===null)localStorage.removeItem(RISK_KEY);else localStorage.setItem(RISK_KEY,previous.risk);
+   if(previous.reports===null)localStorage.removeItem(REPORT_KEY);else localStorage.setItem(REPORT_KEY,previous.reports);
+   throw writeError;
+  }
+  trades=nextTrades;riskSettings=nextRisk;
+  setStatus('Recovery applied from the verified copy dated '+date+'. Reloading OchiTracker to re-check local and cloud synchronization.');
+  db.close();db=null;location.reload();
+ }catch(e){setStatus('Recovery stopped safely: '+String(e.message||e)+'. Review the device storage and existing data before retrying.',true);}finally{if(db)db.close();}
+};
+function applyAccess(){
+ const box=document.getElementById('ochiRecoveryControls');if(!box)return;
+ box.hidden=!isOwner();
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',applyAccess,{once:true});else applyAccess();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)applyAccess();});
+window.addEventListener('focus',applyAccess);
 })();
 </script>
 </body>
