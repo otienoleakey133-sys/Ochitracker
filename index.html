@@ -13590,7 +13590,14 @@ footer{border-top-color:var(--ot-gold-line)!important;color:#788aa5!important}
       for(const row of cloud){
         const id=String(row.id), localTrade=localById.get(id);
         const queued=st.outbox.find(x=>String(x.id)===id);
-        if(queued)continue;
+        if(queued){
+          if(queued.action==='delete'&&!queued.baseUpdatedAt){
+            // Honor an explicit owner deletion using the current server version.
+            queued.baseUpdatedAt=row.updated_at;
+            queued.status='pending';
+          }
+          continue;
+        }
         if(!localTrade){
           const restored={...row.trade_data,id:row.trade_data&&row.trade_data.id!=null?row.trade_data.id:id};
           local.push(restored);localById.set(id,restored);changed=true;
@@ -13716,6 +13723,12 @@ footer{border-top-color:var(--ot-gold-line)!important;color:#788aa5!important}
         const id=String(row.id);
         const localTrade=byId.get(id);
         const queued=st.outbox.find(x=>String(x.id)===id);
+        if(queued&&queued.action==='delete'&&!queued.baseUpdatedAt){
+          // The owner explicitly deleted this trade before the first cloud baseline.
+          // Bind that intent to the freshly read server version and use CAS.
+          queued.baseUpdatedAt=row.updated_at;
+          queued.status='pending';
+        }
         if(localTrade&&same(localTrade,row.trade_data)){
           st.revisions[id]=row.updated_at;
           st.lastSynced[id]=row.trade_data;
