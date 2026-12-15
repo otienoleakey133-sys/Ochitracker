@@ -13941,6 +13941,8 @@ function applyAccess(){
  const box=document.getElementById('ochiRecoveryControls');if(!box)return;
  box.hidden=!isOwner();
 }
+const priorRenderAccount=window.renderOchiAccount;
+if(typeof priorRenderAccount==='function')window.renderOchiAccount=function(){const result=priorRenderAccount.apply(this,arguments);applyAccess();return result;};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',applyAccess,{once:true});else applyAccess();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)applyAccess();});
 window.addEventListener('focus',applyAccess);
