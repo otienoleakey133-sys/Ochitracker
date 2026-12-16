@@ -29,9 +29,11 @@ function readJSON(key,fallback){
  const raw=localStorage.getItem(key);if(raw===null)return fallback;
  try{return JSON.parse(raw);}catch(_){throw new Error("Local data is invalid JSON: "+key);}
 }
-function openIDB(){
- return new Promise((resolve,reject)=>{
-  if(!window.indexedDB){resolve(null);return;}
+async function openIDB(){
+ if(!window.indexedDB||typeof indexedDB.databases!=="function")return null;
+ const known=await indexedDB.databases();
+ if(!known.some(x=>x.name==="OchiTrackerDatabase"))return null;
+ return await new Promise((resolve,reject)=>{
   const r=indexedDB.open("OchiTrackerDatabase");
   r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error||new Error("Could not open local database."));
  });
@@ -100,6 +102,11 @@ async function verify(){
 window.createOchiIndependentBackup=()=>create().catch(e=>{console.error(e);setStatus("Backup failed: "+(e.message||e),true);alert("Backup failed: "+(e.message||e));});
 window.verifyOchiIndependentBackup=()=>verify().catch(e=>{console.error(e);setStatus("Verification failed: "+(e.message||e),true);alert("Verification failed: "+(e.message||e));});
 function applyAccess(){const panel=$("ochiIndependentBackupPanel");if(panel)panel.hidden=!isOwner();}
+const recoveryControls=$("ochiRecoveryControls");
+if(recoveryControls&&window.MutationObserver){
+ const observer=new MutationObserver(applyAccess);
+ observer.observe(recoveryControls,{attributes:true,attributeFilter:["hidden"]});
+}
 document.addEventListener("DOMContentLoaded",applyAccess);
 window.addEventListener("focus",applyAccess);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)applyAccess();});
