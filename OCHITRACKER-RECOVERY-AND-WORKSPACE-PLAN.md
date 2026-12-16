@@ -73,7 +73,9 @@ The sidebar order is the canonical sequence:
 15. Trade Management
 16. Create Full Backup
 
-Evidence Lab remains directly after Record a Trade as a supporting workspace panel. Monthly Performance remains within Session & Time. Internal/legacy data panels remain hidden and are not promoted into the user-facing navigation without review.
+Evidence Lab remains directly after Record a Trade as a supporting workspace panel. Monthly Performance remains within Session & Time.
+
+The same 16-step sequence is displayed above the workspace as numbered navigation links on desktop and mobile. Evidence Lab appears as an unnumbered supporting link between steps 02 and 03. Internal/legacy data panels remain hidden and are not promoted into the user-facing navigation without review.
 
 ## Tab-by-tab functionality review
 
