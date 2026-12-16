@@ -50,7 +50,9 @@ async function readCloudRows(table,ownerColumn){
  if(userError||!userData||!userData.user||userData.user.id!==OWNER_ID)throw new Error("The authenticated Supabase owner session could not be verified.");
  const all=[];let from=0,batch=500;
  while(true){
-  let query=OCHI_SUPABASE.from(table).select("*").eq(ownerColumn,OWNER_ID).range(from,from+batch-1);
+  let query=OCHI_SUPABASE.from(table).select("*");
+  if(ownerColumn)query=query.eq(ownerColumn,OWNER_ID);
+  query=query.range(from,from+batch-1);
   const {data,error}=await query;
   if(error)throw new Error("Cloud backup could not read "+table+": "+error.message);
   if(!Array.isArray(data))throw new Error("Cloud backup received an invalid response for "+table+".");
@@ -71,6 +73,10 @@ async function buildPayload(){
  // Read-only, authenticated, owner-scoped cloud exports. RLS remains in force.
  const cloudTrades=await readCloudRows("trades","user_id");
  const cloudTombstones=await readCloudRows("trade_deletion_tombstones","owner_user_id");
+ const cloudAppData=await readCloudRows("ochi_app_data","user_id");
+ const cloudProfiles=await readCloudRows("trader_profiles","user_id");
+ const cloudConsentEvents=await readCloudRows("trader_consent_events","user_id");
+ const cloudCountryReference=await readCloudRows("country_reference",null);
  return {
   app:"OchiTracker",packageType:"ochitracker-full-application-data-backup",packageVersion:2,
   engineVersion:VERSION,createdAt:new Date().toISOString(),
@@ -79,9 +85,9 @@ async function buildPayload(){
    exclusions:["Supabase schema and migrations","RLS policies, triggers and database functions","Supabase Auth accounts and sessions","project secrets and API credentials","hosting and deployment configuration"] ,
    indexedDB:{applicationDatabase:idb.note,recoveryDatabase:recoveryDB.note}},
   datasets:{local:{trades,riskSettings:risk,reportHistory:reports,evidence,indexedDB:idb,recoverySnapshots},
-   cloud:{trades:cloudTrades,deletionTombstones:cloudTombstones}},
+   cloud:{trades:cloudTrades,deletionTombstones:cloudTombstones,appData:cloudAppData,traderProfiles:cloudProfiles,consentEvents:cloudConsentEvents,countryReference:cloudCountryReference}},
   counts:{localTrades:trades.length,reports:reports.length,evidenceRecords:evidence.records.length,screenshots:evidence.images.length,
-   recoverySnapshots:recoverySnapshots.length,cloudTrades:cloudTrades.length,cloudDeletionTombstones:cloudTombstones.length,
+   recoverySnapshots:recoverySnapshots.length,cloudTrades:cloudTrades.length,cloudDeletionTombstones:cloudTombstones.length,cloudAppData:cloudAppData.length,cloudProfiles:cloudProfiles.length,cloudConsentEvents:cloudConsentEvents.length,cloudCountryReference:cloudCountryReference.length,
    indexedDBStores:Object.fromEntries(Object.entries(idb.stores).map(([k,v])=>[k,v.length]))}
  };
 }
@@ -109,7 +115,7 @@ async function create(){
  download(JSON.stringify(envelope,null,2),"OchiTracker-Full-Backup-"+new Date().toISOString().replace(/[:.]/g,"-")+".json");
  const c=payload.counts;
  const completedButton=$("ochiCreateFullBackupButton");if(completedButton)completedButton.disabled=false;
- setStatus("BACKUP CREATED AND VERIFIED · Local trades: "+c.localTrades+" · Cloud trades: "+c.cloudTrades+" · Reports: "+c.reports+" · Evidence records: "+c.evidenceRecords+" · Screenshots: "+c.screenshots+" · Recovery snapshots: "+c.recoverySnapshots+" · Cloud deletion records: "+c.cloudDeletionTombstones+". Save the downloaded file to a private location. Database schema, security policies, Auth accounts and project configuration are not included.");
+ setStatus("BACKUP CREATED AND VERIFIED · Local trades: "+c.localTrades+" · Cloud trades: "+c.cloudTrades+" · Reports: "+c.reports+" · Evidence records: "+c.evidenceRecords+" · Screenshots: "+c.screenshots+" · Recovery snapshots: "+c.recoverySnapshots+" · Cloud deletion records: "+c.cloudDeletionTombstones+" · Cloud app settings: "+c.cloudAppData+" · Profiles: "+c.cloudProfiles+" · Consent records: "+c.cloudConsentEvents+" · Country reference rows: "+c.cloudCountryReference+". Save the downloaded file to a private location. Database schema, security policies, Auth accounts and project configuration are not included.");
 }
 window.createOchiFullBackup=()=>create().catch(e=>{console.error(e);const button=$("ochiCreateFullBackupButton");if(button)button.disabled=false;setStatus("BACKUP FAILED — no package was downloaded: "+(e.message||e),true);});
 function applyAccess(){
