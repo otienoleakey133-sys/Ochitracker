@@ -1,170 +1,107 @@
 /* OchiTracker Independent Backup Engine — Stage 1
- * Additive, owner-only local application package. No cloud writes.
- * Package is integrity-checked, not encrypted in this release.
+ * Owner-only local application package. No cloud writes or restores.
+ * SHA-256 integrity checks; encryption and cloud infrastructure export are later stages.
  */
 (function(){
 "use strict";
-const VERSION="1.0.0";
-const OWNER_ID="fcad588e-c1fe-4656-b2ee-bea2ff5b5c3d";
-const APP="OchiTracker";
+const VERSION="1.0.0",OWNER_ID="fcad588e-c1fe-4656-b2ee-bea2ff5b5c3d";
 const KEYS={trades:"ochiTrades",risk:"ochiRiskSettings",reports:"ochiReportHistory"};
 const $=id=>document.getElementById(id);
-const status=(message,isError=false)=>{
+function isOwner(){
+ try{const a=typeof window.getOchiAuthUser==="function"?window.getOchiAuthUser():null;return !!(a&&a.userId===OWNER_ID&&!window.OCHI_VIEWER_MODE);}
+ catch(_){return false;}
+}
+function setStatus(message,error){
  const el=$("ochiIndependentBackupStatus");
- if(el){el.textContent=message;el.style.borderColor=isError?"#d9534f":"rgba(64,216,255,.3)";}
-};
-const owner=()=>{
- try{
-  const a=typeof window.getOchiAuthUser==="function"?window.getOchiAuthUser():null;
-  return !!(a&&a.userId===OWNER_ID&&!window.OCHI_VIEWER_MODE);
- }catch(_){return false;}
-}; OchiTracker Independent Backup Engine — Stage 1
- * Additive, owner-only local application package. No cloud writes.
- * Package is integrity-checked, not encrypted in this release.
- */
-(function(){
-"use strict";
-const VERSION="1.0.0";
-const OWNER_ID="fcad588e-c1fe-4656-b2ee-bea2ff5b5c3d";
-const APP="OchiTracker";
-const KEYS={trades:"ochiTrades",risk:"ochiRiskSettings",reports:"ochiReportHistory"};
-const $=id=>document.getElementById(id);
-const status=(message,isError=false)=>{
- const el=$("ochiIndependentBackupStatus");
- if(el){el.textContent=message;el.style.borderColor=isError?"#d9534f":"rgba(64,216,255,.3)";}
-};
-const owner=()=>{
- try{
-  if(typeof OCHI_AUTH_USER!=="undefined" && OCHI_AUTH_USER && OCHI_AUTH_USER.id){
-   const role=String(OCHI_AUTH_USER.role||OCHI_AUTH_USER.app_metadata?.role||"").toLowerCase();
-   return role==="owner"||role==="admin"||role==="super_admin"||role==="ceo";
-  }
- }catch(_){}
- try{
-  const el=$("ochiRecoveryControls");
-  return !!(el&&!el.hidden&&el.getAttribute("data-owner-only")!==null);
- }catch(_){return false;}
-};
-function stable(value){
- if(Array.isArray(value))return "["+value.map(stable).join(",")+"]";
- if(value&&typeof value==="object")return "{"+Object.keys(value).sort().map(k=>JSON.stringify(k)+":"+stable(value[k])).join(",")+"}";
- return JSON.stringify(value);
+ if(el){el.textContent=message;el.style.borderColor=error?"#d9534f":"rgba(64,216,255,.3)";}
+}
+function stable(v){
+ if(Array.isArray(v))return "["+v.map(stable).join(",")+"]";
+ if(v&&typeof v==="object")return "{"+Object.keys(v).sort().map(k=>JSON.stringify(k)+":"+stable(v[k])).join(",")+"}";
+ return JSON.stringify(v);
 }
 async function sha(text){
- if(!crypto?.subtle)throw new Error("This browser does not support SHA-256 integrity verification. Open OchiTracker in a supported secure browser.");
- const bytes=new TextEncoder().encode(text);
- const digest=await crypto.subtle.digest("SHA-256",bytes);
- return [...new Uint8Array(digest)].map(x=>x.toString(16).padStart(2,"0")).join("");
+ if(!window.crypto||!crypto.subtle)throw new Error("SHA-256 is unavailable in this browser.");
+ const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(text));
+ return Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,"0")).join("");
 }
 function readJSON(key,fallback){
- const raw=localStorage.getItem(key);
- if(raw===null)return fallback;
- try{return JSON.parse(raw);}catch(_){throw new Error("Local data is not valid JSON: "+key);}
+ const raw=localStorage.getItem(key);if(raw===null)return fallback;
+ try{return JSON.parse(raw);}catch(_){throw new Error("Local data is invalid JSON: "+key);}
 }
-function idbOpen(){
+function openIDB(){
  return new Promise((resolve,reject)=>{
-  if(!("indexedDB" in window)){resolve(null);return;}
-  const req=indexedDB.open("OchiTrackerDatabase");
-  req.onsuccess=()=>resolve(req.result);
-  req.onerror=()=>reject(req.error||new Error("Could not open OchiTrackerDatabase."));
+  if(!window.indexedDB){resolve(null);return;}
+  const r=indexedDB.open("OchiTrackerDatabase");
+  r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error||new Error("Could not open local database."));
  });
 }
-function readStore(db,name){
+function getAll(db,name){
  return new Promise((resolve,reject)=>{
   if(!db||!db.objectStoreNames.contains(name)){resolve([]);return;}
-  const tx=db.transaction(name,"readonly"),req=tx.objectStore(name).getAll();
-  req.onsuccess=()=>resolve(req.result||[]);
-  req.onerror=()=>reject(req.error||new Error("Could not read IndexedDB store "+name));
+  const r=db.transaction(name,"readonly").objectStore(name).getAll();
+  r.onsuccess=()=>resolve(r.result||[]);r.onerror=()=>reject(r.error||new Error("Could not read "+name+"."));
  });
 }
-async function evidenceExport(){
- if(window.OTEvidence&&typeof window.OTEvidence.exportBackup==="function"){
-  const e=await window.OTEvidence.exportBackup();
-  if(!e||!Array.isArray(e.records)||!Array.isArray(e.images))throw new Error("Evidence export returned an unexpected structure.");
-  return e;
- }
- return {records:[],images:[],note:"Evidence module was unavailable at backup time."};
-}
 async function buildPayload(){
- const trades=readJSON(KEYS.trades,[]);
- const risk=readJSON(KEYS.risk,{});
- const reports=readJSON(KEYS.reports,[]);
- if(!Array.isArray(trades)||!risk||Array.isArray(risk)||!Array.isArray(reports))throw new Error("One or more local application datasets failed structural validation.");
- const evidence=await evidenceExport();
- const db=await idbOpen();
- let indexedDBData={available:!!db,stores:{}};
- if(db){
-  try{
-   for(const store of ["trades","riskSettings","reportHistory","metadata"])indexedDBData.stores[store]=await readStore(db,store);
-  }finally{db.close();}
+ const trades=readJSON(KEYS.trades,[]),risk=readJSON(KEYS.risk,{}),reports=readJSON(KEYS.reports,[]);
+ if(!Array.isArray(trades)||!risk||Array.isArray(risk)||!Array.isArray(reports))throw new Error("Local application datasets failed validation.");
+ let evidence={records:[],images:[],note:"Evidence module unavailable at export."};
+ if(window.OTEvidence&&typeof window.OTEvidence.exportBackup==="function"){
+  evidence=await window.OTEvidence.exportBackup();
+  if(!evidence||!Array.isArray(evidence.records)||!Array.isArray(evidence.images))throw new Error("Evidence export failed validation.");
  }
+ const db=await openIDB();let idb={available:!!db,stores:{}};
+ if(db){try{for(const n of ["trades","riskSettings","reportHistory","metadata"])idb.stores[n]=await getAll(db,n);}finally{db.close();}}
  return {
-  app:APP,packageType:"ochitracker-local-application-recovery",
-  packageVersion:1,engineVersion:VERSION,createdAt:new Date().toISOString(),
-  source:{applicationVersion:"Phase 7.26.2",scope:"local browser application data; excludes cloud database infrastructure and credentials"},
-  datasets:{trades,riskSettings:risk,reportHistory:reports,evidence,indexedDB:indexedDBData},
+  app:"OchiTracker",packageType:"ochitracker-local-application-recovery",packageVersion:1,
+  engineVersion:VERSION,createdAt:new Date().toISOString(),
+  source:{applicationVersion:"Phase 7.26.2",scope:"local browser application data only; excludes cloud database infrastructure, cloud records and credentials"},
+  datasets:{trades,riskSettings:risk,reportHistory:reports,evidence,indexedDB:idb},
   counts:{trades:trades.length,reports:reports.length,evidenceRecords:evidence.records.length,screenshots:evidence.images.length,
-   indexedDBStores:Object.fromEntries(Object.entries(indexedDBData.stores).map(([k,v])=>[k,v.length]))}
+   indexedDBStores:Object.fromEntries(Object.entries(idb.stores).map(([k,v])=>[k,v.length]))}
  };
 }
 function download(text,name){
- const blob=new Blob([text],{type:"application/json"});
- const url=URL.createObjectURL(blob),a=document.createElement("a");
- a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
- setTimeout(()=>URL.revokeObjectURL(url),1500);
+ const blob=new Blob([text],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");
+ a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
 }
-function dateStamp(){return new Date().toISOString().replace(/[:.]/g,"-");}
-function validatePayload(p){
- if(!p||p.app!==APP||p.packageType!=="ochitracker-local-application-recovery"||p.packageVersion!==1)throw new Error("Not a supported OchiTracker independent recovery package.");
- const d=p.datasets;
- if(!d||!Array.isArray(d.trades)||!d.riskSettings||Array.isArray(d.riskSettings)||!Array.isArray(d.reportHistory)||!d.evidence||!Array.isArray(d.evidence.records)||!Array.isArray(d.evidence.images))throw new Error("The package is incomplete or has an invalid dataset structure.");
- return true;
+function validPayload(p){
+ const d=p&&p.datasets;
+ return !!(p&&p.app==="OchiTracker"&&p.packageType==="ochitracker-local-application-recovery"&&p.packageVersion===1&&d&&Array.isArray(d.trades)&&d.riskSettings&&typeof d.riskSettings==="object"&&!Array.isArray(d.riskSettings)&&Array.isArray(d.reportHistory)&&d.evidence&&Array.isArray(d.evidence.records)&&Array.isArray(d.evidence.images)&&d.indexedDB&&d.indexedDB.stores);
 }
 async function create(){
- if(!owner())throw new Error("Owner access is required to create a recovery package.");
- status("Collecting local journal, settings, reports, evidence and IndexedDB records…");
- const payload=await buildPayload();
- const checksums={};
+ if(!isOwner())throw new Error("Owner authorization required.");
+ setStatus("Collecting journal, risk settings, reports, evidence and local database records…");
+ const payload=await buildPayload(),checksums={};
  for(const [name,value] of Object.entries(payload.datasets))checksums[name]=await sha(stable(value));
  const manifest={algorithm:"SHA-256",createdAt:payload.createdAt,checksums,counts:payload.counts,packageVersion:1};
  const envelope={format:"OchiTracker Independent Recovery Package",manifest,payload};
- const serialized=JSON.stringify(envelope);
- const packageHash=await sha(serialized);
- envelope.manifest.packageChecksum=packageHash;
- const finalText=JSON.stringify(envelope,null,2);
- download(finalText,"OchiTracker-Independent-Recovery-"+dateStamp()+".json");
- status("Package created and integrity sealed. Trades: "+payload.counts.trades+" · Reports: "+payload.counts.reports+" · Evidence: "+payload.counts.evidenceRecords+" · Screenshots: "+payload.counts.screenshots+". Save the downloaded JSON file to Android Downloads. This is a local application package, not yet a cloud/database infrastructure backup.");
+ manifest.packageChecksum=await sha(JSON.stringify(envelope));
+ download(JSON.stringify(envelope,null,2),"OchiTracker-Independent-Recovery-"+new Date().toISOString().replace(/[:.]/g,"-")+".json");
+ setStatus("Package created. Trades: "+payload.counts.trades+" · Reports: "+payload.counts.reports+" · Evidence: "+payload.counts.evidenceRecords+" · Screenshots: "+payload.counts.screenshots+". Save it to Android Downloads. This is not yet a cloud database backup.");
 }
-async function verifyFile(){
- if(!owner())throw new Error("Owner access is required to verify a recovery package.");
+async function verify(){
+ if(!isOwner())throw new Error("Owner authorization required.");
  const input=$("ochiIndependentVerifyFile");
- if(!input||!input.files||!input.files.length)throw new Error("Select an OchiTracker independent recovery JSON file first.");
- const text=await input.files[0].text();
- if(!text.trim())throw new Error("The selected file is empty.");
- const envelope=JSON.parse(text);
- if(!envelope||envelope.format!=="OchiTracker Independent Recovery Package"||!envelope.manifest||!envelope.payload)throw new Error("This file is not an independent OchiTracker recovery package.");
- validatePayload(envelope.payload);
- const m=envelope.manifest;
- if(m.algorithm!=="SHA-256"||!m.checksums)throw new Error("The integrity manifest is missing or unsupported.");
- const results=[];
- for(const [name,value] of Object.entries(envelope.payload.datasets)){
-  const actual=await sha(stable(value)),expected=m.checksums[name];
-  results.push({name,ok:actual===expected});
- }
- const failed=results.filter(x=>!x.ok);
- const countCheck=JSON.stringify(m.counts)===JSON.stringify(envelope.payload.counts);
- if(failed.length||!countCheck)throw new Error("Verification FAILED. "+failed.map(x=>x.name).join(", ")+" checksum mismatch. Counts match: "+countCheck+". Package checksum matches: "+packageCheck+". Do not restore this file.");
- status("VERIFIED: all "+results.length+ " dataset checksums match, record counts agree and package checksum matches. Created: "+new Date(envelope.payload.createdAt).toLocaleString()+". This confirms file integrity, not cloud completeness or restore readiness.");
- return true;
+ if(!input||!input.files||!input.files.length)throw new Error("Choose the downloaded recovery JSON file first.");
+ const text=await input.files[0].text();if(!text.trim())throw new Error("Selected file is empty.");
+ const env=JSON.parse(text);
+ if(!env||env.format!=="OchiTracker Independent Recovery Package"||!env.manifest||!validPayload(env.payload))throw new Error("Invalid or incomplete OchiTracker recovery package.");
+ const m=env.manifest;if(m.algorithm!=="SHA-256"||!m.checksums)throw new Error("Missing SHA-256 manifest.");
+ const failures=[];
+ for(const [name,value] of Object.entries(env.payload.datasets)){if(await sha(stable(value))!==m.checksums[name])failures.push(name);}
+ const countOK=JSON.stringify(m.counts)===JSON.stringify(env.payload.counts);
+ const unsigned={format:env.format,manifest:{...m},payload:env.payload};delete unsigned.manifest.packageChecksum;
+ const packageOK=await sha(JSON.stringify(unsigned))===m.packageChecksum;
+ if(failures.length||!countOK||!packageOK)throw new Error("FAILED: checksum mismatch ("+failures.join(", ")+"), counts match="+countOK+", package checksum="+packageOK+". Do not use this file for recovery.");
+ setStatus("VERIFIED: "+Object.keys(m.checksums).length+" dataset checksums, record counts and complete package checksum all match. This verifies file integrity only, not cloud completeness or restore readiness. Created: "+new Date(env.payload.createdAt).toLocaleString()+".");
 }
-window.createOchiIndependentBackup=()=>create().catch(e=>{console.error(e);status("Backup failed: "+(e.message||e),true);alert("OchiTracker backup failed: "+(e.message||e));});
-window.verifyOchiIndependentBackup=()=>verifyFile().catch(e=>{console.error(e);status("Verification failed: "+(e.message||e),true);alert("Backup verification failed: "+(e.message||e));});
-function applyVisibility(){
- const panel=$("ochiIndependentBackupPanel");
- if(panel)panel.hidden=!owner();
-}
-document.addEventListener("DOMContentLoaded",applyVisibility);
-window.addEventListener("focus",applyVisibility);
-document.addEventListener("visibilitychange",()=>{if(!document.hidden)applyVisibility();});
-applyVisibility();
+window.createOchiIndependentBackup=()=>create().catch(e=>{console.error(e);setStatus("Backup failed: "+(e.message||e),true);alert("Backup failed: "+(e.message||e));});
+window.verifyOchiIndependentBackup=()=>verify().catch(e=>{console.error(e);setStatus("Verification failed: "+(e.message||e),true);alert("Verification failed: "+(e.message||e));});
+function applyAccess(){const panel=$("ochiIndependentBackupPanel");if(panel)panel.hidden=!isOwner();}
+document.addEventListener("DOMContentLoaded",applyAccess);
+window.addEventListener("focus",applyAccess);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)applyAccess();});
+applyAccess();
 })();
