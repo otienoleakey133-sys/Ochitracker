@@ -2798,28 +2798,13 @@ button:disabled{opacity:.58;cursor:wait;filter:saturate(.6)}
 @media(prefers-reduced-motion:no-preference){.ochi-nav-link{transition:background .18s ease,border-color .18s ease,color .18s ease}}
 </style>
 
-<style id="ochi-workspace-sequence-visibility-fix">
-/* The legacy quick-nav rule hides the route; explicitly restore the new workspace route. */
-.quick-nav.ochi-workspace-sequence{
-  display:flex!important;
-  visibility:visible!important;
-  opacity:1!important;
-  position:relative;
-  z-index:2;
-}
-.ochi-sequence-heading{
-  display:flex!important;
-  visibility:visible!important;
-  opacity:1!important;
-}
-@media(max-width:650px){
-  .quick-nav.ochi-workspace-sequence{
-    display:grid!important;
-    grid-template-columns:repeat(2,minmax(0,1fr));
-  }
-}
-@media(max-width:360px){
-  .quick-nav.ochi-workspace-sequence{grid-template-columns:1fr}
+
+<style id="ochi-continuous-workspace-flow">
+/* One continuous scroll from Overview through Create Full Backup. */
+main.container>section[id]{scroll-margin-top:24px}
+#history #historicalDataCenter{width:100%;max-width:100%;margin:18px 0 0!important}
+@media(max-width:900px){
+  main.container>section[id]{scroll-margin-top:72px}
 }
 </style>
 </head>
@@ -2914,29 +2899,7 @@ button:disabled{opacity:.58;cursor:wait;filter:saturate(.6)}
 <!-- =======================================================
      QUICK NAV
 ======================================================= -->
-<div class="ochi-sequence-heading">
-  <div><span class="ochi-sequence-kicker">WORKSPACE ROUTE</span><strong>Follow the workspace in sequence</strong></div>
-  <span class="ochi-sequence-count">16 CORE AREAS</span>
-</div>
-<nav class="quick-nav ochi-workspace-sequence" aria-label="OchiTracker workspace sequence">
-<a href="#dashboard"><span>01</span>Overview</a>
-<a href="#tradeEntry"><span>02</span>Record a Trade</a>
-<a class="ochi-sequence-support" href="#evidenceLab"><span>↳</span>Evidence Lab</a>
-<a href="#history"><span>03</span>Historical Data</a>
-<a href="#calendarSection"><span>04</span>Trading Calendar</a>
-<a href="#ofiFundamentalCalendar"><span>05</span>Fundamental Analysis</a>
-<a href="#ochiMarketTerminal"><span>06</span>Live Market</a>
-<a href="#charts"><span>07</span>Performance Charts</a>
-<a href="#advancedEquityAnalytics"><span>08</span>Equity &amp; Drawdown</a>
-<a href="#setupIntelligenceSection"><span>09</span>Setup Intelligence</a>
-<a href="#sessionTimeIntelligence"><span>10</span>Session &amp; Time</a>
-<a href="#reports"><span>11</span>Reports</a>
-<a href="#riskEngine"><span>12</span>Risk Engine</a>
-<a href="#intelligence"><span>13</span>Ochi Intelligence</a>
-<a href="#disciplineTraderScore"><span>14</span>Trader Score</a>
-<a href="#tradeManagementLab"><span>15</span>Trade Management</a>
-<a href="#ochiFullBackupSection"><span>16</span>Create Full Backup</a>
-</nav>
+
 <!-- =======================================================
      HERO
 ======================================================= -->
@@ -13995,8 +13958,10 @@ window.addEventListener('focus',applyAccess);
 <script id="ochi-workspace-order-controller">
 (function(){
   'use strict';
+  /* One continuous workspace: the sidebar is the only menu.
+     These are the actual content sections in the exact scroll order. */
   const order=[
-    'dashboard','tradeEntry','history','calendarSection',
+    'dashboard','tradeEntry','evidenceLab','history','calendarSection',
     'ofiFundamentalCalendar','ochiMarketTerminal','charts',
     'advancedEquityAnalytics','setupIntelligenceSection',
     'sessionTimeIntelligence','reports','riskEngine','intelligence',
@@ -14005,32 +13970,31 @@ window.addEventListener('focus',applyAccess);
   function arrangeWorkspace(){
     const main=document.querySelector('main.container');
     const hero=main&&main.querySelector('.hero');
-    if(!main||!hero)return;
-    const fragment=document.createDocumentFragment();
-    const moved=[];
-    const orderedIds=new Set(order);
-    /* Find the first element after the hero that is NOT itself going to move.
-       This keeps insertBefore's reference attached to main and avoids a
-       NotFoundError when the first existing section is a menu target. */
-    let anchor=hero.nextElementSibling;
-    while(anchor&&orderedIds.has(anchor.id))anchor=anchor.nextElementSibling;
-    order.forEach(id=>{
+    if(!main||!hero)return false;
+    let cursor=hero;
+    const arranged=[];
+    for(const id of order){
       const section=document.getElementById(id);
-      if(section&&section.tagName==='SECTION'){
-        fragment.appendChild(section);
-        moved.push(id);
-      }
-    });
-    /* Place the complete ordered workspace immediately after the hero,
-       ahead of legacy/support panels that are not part of the main menu. */
-    main.insertBefore(fragment,anchor||null);
-    const trade=document.getElementById('tradeEntry');
-    const evidence=document.getElementById('evidenceLab');
-    if(trade&&evidence&&trade.parentElement===main){
-      trade.insertAdjacentElement('afterend',evidence);
+      if(!section||section.tagName!=='SECTION')continue;
+      cursor.insertAdjacentElement('afterend',section);
+      cursor=section;
+      arranged.push(id);
     }
-    document.documentElement.setAttribute('data-ochi-workspace-order','v2');
-    window.OCHI_WORKSPACE_ORDER={version:2,arranged:moved};
+    /* The old sync/status panel is supporting content for Historical Data,
+       not a separate menu item and never a section after the final backup. */
+    const history=document.getElementById('history');
+    const historySupport=document.getElementById('historicalDataCenter');
+    if(history&&historySupport&&historySupport!==history&&!history.contains(historySupport)){
+      history.appendChild(historySupport);
+    }
+    document.documentElement.setAttribute('data-ochi-workspace-order','v3');
+    window.OCHI_WORKSPACE_ORDER={
+      version:3,
+      arranged,
+      complete:order.every(id=>arranged.includes(id)),
+      backupLast:arranged[arranged.length-1]==='ochiFullBackupSection'
+    };
+    return true;
   }
   function updateWorkspaceHeading(id){
     const section=document.getElementById(id);
@@ -14045,7 +14009,12 @@ window.addEventListener('focus',applyAccess);
   function bindWorkspaceHeading(){
     document.querySelectorAll('.ochi-nav-link[href^="#"]').forEach(link=>{
       link.addEventListener('click',()=>{
-        updateWorkspaceHeading((link.getAttribute('href')||'').slice(1));
+        const id=(link.getAttribute('href')||'').slice(1);
+        const section=document.getElementById(id);
+        if(section){
+          updateWorkspaceHeading(id);
+          section.scrollIntoView({behavior:'smooth',block:'start'});
+        }
       });
     });
     if('IntersectionObserver' in window){
@@ -14054,11 +14023,14 @@ window.addEventListener('focus',applyAccess);
         entries.forEach(entry=>{
           if(entry.isIntersecting)updateWorkspaceHeading(entry.target.id);
         });
-      },{rootMargin:'-18% 0px -68% 0px',threshold:0});
+      },{rootMargin:'-14% 0px -72% 0px',threshold:0});
       targets.forEach(section=>observer.observe(section));
     }
   }
-  function init(){arrangeWorkspace();bindWorkspaceHeading();}
+  function init(){
+    if(!arrangeWorkspace())return;
+    bindWorkspaceHeading();
+  }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});
   else init();
 })();
