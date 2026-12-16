@@ -4445,6 +4445,20 @@ button:disabled{opacity:.58;cursor:wait;filter:saturate(.6)}
 <div class="info-box" id="ochiRecoveryStatus" role="status" aria-live="polite" style="margin-top:10px">Recovery status has not been checked on this device.</div>
 </div>
 </div>
+<div class="card" id="ochiIndependentBackupPanel" data-owner-only hidden style="margin-top:13px;border:1px solid rgba(64,216,255,.3);">
+<h3>🧰 Independent Recovery Package</h3>
+<div class="muted small">Creates a separate phone-downloadable application recovery package. Includes the local journal, Risk Engine settings, report history, evidence and available IndexedDB copies. SHA-256 checksums are generated for each dataset. Cloud database structure, cloud records and credentials are not included in this stage.</div>
+<div class="button-row" style="margin-top:11px">
+<button class="success" type="button" onclick="createOchiIndependentBackup()">Create Independent Backup</button>
+</div>
+<div class="file-input" style="margin-top:12px">
+<input id="ochiIndependentVerifyFile" type="file" accept=".json,application/json"/>
+</div>
+<div class="button-row" style="margin-top:9px">
+<button class="secondary" type="button" onclick="verifyOchiIndependentBackup()">Verify Selected Backup</button>
+</div>
+<div class="info-box" id="ochiIndependentBackupStatus" role="status" aria-live="polite" style="margin-top:10px">Independent backup engine ready. Create a package, then select the downloaded file and verify it.</div>
+</div>
 <div style="height:13px"></div>
 <div class="card">
 <h3>🧹 Data Management</h3>
@@ -13949,6 +13963,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)applyAcces
 window.addEventListener('focus',applyAccess);
 })();
 </script>
+<script src="./ochi-backup-engine.js" defer></script>
 </body>
 </html>
 
