@@ -2973,6 +2973,7 @@ button:disabled{opacity:.58;cursor:wait;filter:saturate(.6)}
 <div class="card">
 <div class="card-label">Win Rate</div>
 <div class="card-value" id="winRate">0%</div>
+<div class="section-description" id="winRateBasis">Decided trades only · breakeven excluded</div>
 </div>
 <div class="card">
 <div class="card-label">Total P/L</div>
@@ -3293,15 +3294,15 @@ button:disabled{opacity:.58;cursor:wait;filter:saturate(.6)}
 </div>
 <div class="field">
 <label>P/L ($)</label>
-<input id="profit" placeholder="e.g. 20" step="0.01" type="number"/>
+<input id="profit" min="0" placeholder="e.g. 20" step="0.01" type="number"/>
 </div>
 <div class="field">
 <label>Risk ($)</label>
-<input id="risk" placeholder="e.g. 10" step="0.01" type="number"/>
+<input id="risk" min="0" placeholder="e.g. 10" step="0.01" type="number"/>
 </div>
 <div class="field">
 <label>R Multiple</label>
-<input id="rMultiple" placeholder="e.g. 2" step="0.01" type="number"/>
+<input id="rMultiple" min="0" placeholder="e.g. 2" step="0.01" type="number"/>
 </div>
 </div>
 </div>
@@ -5162,6 +5163,19 @@ document
 
     e.preventDefault();
 
+    /* Reject malformed numeric input before creating or mutating a record.
+       The form accepts positive magnitudes; outcome determines the sign. */
+    const numericFields=["profit","risk","rMultiple","entryPrice","stopLoss","takeProfit","exitPrice","positionSize"];
+    for(const fieldId of numericFields){
+      const field=document.getElementById(fieldId);
+      const raw=field.value.trim();
+      if(raw!=="" && (!Number.isFinite(Number(raw)) || Number(raw)<0)){
+        field.focus();
+        alert("Please enter a valid non-negative number for "+fieldId+". No trade has been saved.");
+        return;
+      }
+    }
+
     const result =
       document.getElementById("result").value;
 
@@ -5353,13 +5367,17 @@ function getStats(){
       ? totalR/total
       : 0;
 
+  /* Win rate is calculated on decided trades only; breakeven trades
+     remain visible in the total and are excluded from the denominator. */
+  const decided=wins+losses;
   const winRate=
-    total
-      ? wins/total*100
+    decided
+      ? wins/decided*100
       : 0;
 
   return {
     total,
+    decided,
     wins,
     losses,
     be,
@@ -5387,7 +5405,14 @@ function getStreakData(){
   let w=0;
   let l=0;
 
-  for(const t of trades){
+  /* Streaks must follow trade chronology, not the order in which
+     records happened to be imported or entered into the local array. */
+  const chronological=[...trades].sort((a,b)=>
+    String(a.date||"").localeCompare(String(b.date||"")) ||
+    safeNumber(a.id)-safeNumber(b.id)
+  );
+
+  for(const t of chronological){
 
     if(t.result==="WIN"){
 
