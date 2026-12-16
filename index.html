@@ -2797,6 +2797,31 @@ button:disabled{opacity:.58;cursor:wait;filter:saturate(.6)}
 @media(max-width:380px){.historical-filter-grid{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:no-preference){.ochi-nav-link{transition:background .18s ease,border-color .18s ease,color .18s ease}}
 </style>
+
+<style id="ochi-workspace-sequence-visibility-fix">
+/* The legacy quick-nav rule hides the route; explicitly restore the new workspace route. */
+.quick-nav.ochi-workspace-sequence{
+  display:flex!important;
+  visibility:visible!important;
+  opacity:1!important;
+  position:relative;
+  z-index:2;
+}
+.ochi-sequence-heading{
+  display:flex!important;
+  visibility:visible!important;
+  opacity:1!important;
+}
+@media(max-width:650px){
+  .quick-nav.ochi-workspace-sequence{
+    display:grid!important;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+}
+@media(max-width:360px){
+  .quick-nav.ochi-workspace-sequence{grid-template-columns:1fr}
+}
+</style>
 </head>
 <body>
 <div id="ochiAuthGate" role="dialog" aria-modal="true" aria-labelledby="ochiGateTitle">
