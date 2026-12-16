@@ -2763,6 +2763,20 @@ button:disabled{opacity:.58;cursor:wait;filter:saturate(.6)}
 
 
 <style id="ochi-workspace-order-polish">
+/* Explicit numbered route makes the agreed workspace sequence visible on desktop and mobile. */
+.ochi-sequence-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 9px;padding:0 2px;color:#e9eff7}
+.ochi-sequence-heading>div{display:flex;flex-direction:column;gap:3px}
+.ochi-sequence-kicker{font-size:9px;letter-spacing:1.8px;font-weight:900;color:#d9b56d}
+.ochi-sequence-heading strong{font-size:13px;font-weight:800}
+.ochi-sequence-count{padding:5px 8px;border:1px solid rgba(217,181,109,.28);border-radius:999px;color:#d9b56d;font-size:9px;font-weight:800;white-space:nowrap}
+.ochi-workspace-sequence{display:flex;flex-wrap:wrap;gap:7px;padding:10px;margin:0 0 18px;border:1px solid rgba(217,181,109,.2);border-radius:13px;background:linear-gradient(110deg,rgba(13,27,43,.94),rgba(8,17,29,.94))}
+.ochi-workspace-sequence a{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:6px 9px;border:1px solid rgba(103,133,164,.2);border-radius:8px;background:rgba(255,255,255,.025);color:#c4d2e1;text-decoration:none;font-size:10px;font-weight:700;white-space:nowrap}
+.ochi-workspace-sequence a>span{color:#d9b56d;font-size:9px;font-weight:900;font-variant-numeric:tabular-nums}
+.ochi-workspace-sequence a:hover,.ochi-workspace-sequence a:focus-visible{border-color:rgba(217,181,109,.55);background:rgba(217,181,109,.09);color:#ffe5ae}
+.ochi-workspace-sequence a.ochi-sequence-support{margin-left:0;border-style:dashed;color:#9fb3c7}
+.ochi-workspace-sequence a.ochi-sequence-support>span{color:#9fb3c7}
+@media(max-width:650px){.ochi-sequence-heading{margin-top:2px}.ochi-workspace-sequence{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:8px}.ochi-workspace-sequence a{white-space:normal;min-height:38px;padding:7px;font-size:10px}.ochi-workspace-sequence a.ochi-sequence-support{grid-column:1/-1}.ochi-sequence-count{font-size:8px}}
+@media(max-width:360px){.ochi-workspace-sequence{grid-template-columns:1fr}}
 /* Workspace hierarchy: restrained gold accents on the existing dark terminal. */
 .ochi-nav-link.active{border-color:rgba(217,181,109,.42)!important;background:linear-gradient(90deg,rgba(217,181,109,.16),rgba(217,181,109,.045))!important;color:#f4d89b!important;box-shadow:inset 3px 0 0 #d9b56d}
 .ochi-nav-link:focus-visible,.ochi-nav-link:hover{border-color:rgba(217,181,109,.32);color:#f4d89b}
@@ -2875,15 +2889,28 @@ button:disabled{opacity:.58;cursor:wait;filter:saturate(.6)}
 <!-- =======================================================
      QUICK NAV
 ======================================================= -->
-<nav class="quick-nav">
-<a href="#dashboard">Overview</a><a href="#ochiMarketTerminal">Live Market</a>
-<a href="#tradeEntry">Record Trade</a><a href="#evidenceLab">Evidence</a>
-<a href="#riskEngine">Risk</a>
-<a href="#intelligence">Intelligence</a>
-<a href="#reports">Reports</a>
-<a href="#calendarSection">Calendar</a>
-<a href="#charts">Charts</a>
-<a href="#history">History</a>
+<div class="ochi-sequence-heading">
+  <div><span class="ochi-sequence-kicker">WORKSPACE ROUTE</span><strong>Follow the workspace in sequence</strong></div>
+  <span class="ochi-sequence-count">16 CORE AREAS</span>
+</div>
+<nav class="quick-nav ochi-workspace-sequence" aria-label="OchiTracker workspace sequence">
+<a href="#dashboard"><span>01</span>Overview</a>
+<a href="#tradeEntry"><span>02</span>Record a Trade</a>
+<a class="ochi-sequence-support" href="#evidenceLab"><span>↳</span>Evidence Lab</a>
+<a href="#history"><span>03</span>Historical Data</a>
+<a href="#calendarSection"><span>04</span>Trading Calendar</a>
+<a href="#ofiFundamentalCalendar"><span>05</span>Fundamental Analysis</a>
+<a href="#ochiMarketTerminal"><span>06</span>Live Market</a>
+<a href="#charts"><span>07</span>Performance Charts</a>
+<a href="#advancedEquityAnalytics"><span>08</span>Equity &amp; Drawdown</a>
+<a href="#setupIntelligenceSection"><span>09</span>Setup Intelligence</a>
+<a href="#sessionTimeIntelligence"><span>10</span>Session &amp; Time</a>
+<a href="#reports"><span>11</span>Reports</a>
+<a href="#riskEngine"><span>12</span>Risk Engine</a>
+<a href="#intelligence"><span>13</span>Ochi Intelligence</a>
+<a href="#disciplineTraderScore"><span>14</span>Trader Score</a>
+<a href="#tradeManagementLab"><span>15</span>Trade Management</a>
+<a href="#ochiFullBackupSection"><span>16</span>Create Full Backup</a>
 </nav>
 <!-- =======================================================
      HERO
