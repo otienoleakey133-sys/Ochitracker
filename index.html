@@ -2740,6 +2740,18 @@ button:disabled{opacity:.58;cursor:wait;filter:saturate(.6)}
 @media(max-width:520px){#monthlyPerformance{padding:12px}#monthlyPerformance .monthly-performance-row{padding:10px}}
 </style>
 
+
+<style id="ochi-workspace-order-polish">
+/* Workspace hierarchy: restrained gold accents on the existing dark terminal. */
+.ochi-nav-link.active{border-color:rgba(217,181,109,.42)!important;background:linear-gradient(90deg,rgba(217,181,109,.16),rgba(217,181,109,.045))!important;color:#f4d89b!important;box-shadow:inset 3px 0 0 #d9b56d}
+.ochi-nav-link:focus-visible,.ochi-nav-link:hover{border-color:rgba(217,181,109,.32);color:#f4d89b}
+.ochi-nav-icon{color:#d9b56d}
+.ochi-topbar-eyebrow{color:#d9b56d}
+.ochi-add-trade{border-color:rgba(217,181,109,.48)!important}
+#ochiFullBackupSection .section-icon{color:#d9b56d}
+#ochiFullBackupSection button{border-color:rgba(217,181,109,.55)}
+@media(prefers-reduced-motion:no-preference){.ochi-nav-link{transition:background .18s ease,border-color .18s ease,color .18s ease}}
+</style>
 </head>
 <body>
 <div id="ochiAuthGate" role="dialog" aria-modal="true" aria-labelledby="ochiGateTitle">
@@ -13972,6 +13984,83 @@ window.addEventListener('focus',applyAccess);
 })();
 </script>
 <script src="./ochi-backup-engine.js" defer></script>
+
+<script id="ochi-workspace-order-controller">
+(function(){
+  <!-- OCHITRACKER WORKSPACE ORDER CONTROLLER v1 -->
+  'use strict';
+  const order=[
+    'dashboard',
+    'tradeEntry',
+    'history',
+    'calendarSection',
+    'ofiFundamentalCalendar',
+    'ochiMarketTerminal',
+    'charts',
+    'advancedEquityAnalytics',
+    'setupIntelligenceSection',
+    'sessionTimeIntelligence',
+    'reports',
+    'riskEngine',
+    'intelligence',
+    'disciplineTraderScore',
+    'tradeManagementLab',
+    'ochiFullBackupSection'
+  ];
+  function arrangeWorkspace(){
+    const main=document.querySelector('main.container');
+    if(!main)return;
+    const moved=[];
+    order.forEach(id=>{
+      const section=document.getElementById(id);
+      if(section && section.tagName==='SECTION'){
+        main.appendChild(section);
+        moved.push(id);
+      }
+    });
+    /* Supporting evidence stays directly after trade entry, without changing its ID or logic. */
+    const trade=document.getElementById('tradeEntry');
+    const evidence=document.getElementById('evidenceLab');
+    if(trade && evidence && evidence.parentElement===main){
+      trade.insertAdjacentElement('afterend',evidence);
+    }
+    document.documentElement.setAttribute('data-ochi-workspace-order','v1');
+    window.OCHI_WORKSPACE_ORDER={version:1,arranged:moved};
+  }
+  function updateWorkspaceHeading(id){
+    const section=document.getElementById(id);
+    const heading=section&&section.querySelector('h1,h2,h3');
+    const title=document.querySelector('.ochi-topbar-heading strong');
+    const subtitle=document.querySelector('.ochi-topbar-heading small');
+    if(title && heading){
+      title.textContent=(heading.textContent||'').trim();
+      if(subtitle) subtitle.textContent='Workspace · '+title.textContent;
+    }
+  }
+  function bindWorkspaceHeading(){
+    const links=[...document.querySelectorAll('.ochi-nav-link[href^="#"]')];
+    links.forEach(link=>link.addEventListener('click',()=>{
+      const id=(link.getAttribute('href')||'').slice(1);
+      updateWorkspaceHeading(id);
+    }));
+    if('IntersectionObserver' in window){
+      const targets=order.map(id=>document.getElementById(id)).filter(Boolean);
+      const observer=new IntersectionObserver(entries=>{
+        entries.forEach(entry=>{
+          if(entry.isIntersecting) updateWorkspaceHeading(entry.target.id);
+        });
+      },{rootMargin:'-18% 0px -68% 0px',threshold:0});
+      targets.forEach(section=>observer.observe(section));
+    }
+  }
+  function init(){
+    arrangeWorkspace();
+    bindWorkspaceHeading();
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});
+  else init();
+})();
+</script>
 </body>
 </html>
 
