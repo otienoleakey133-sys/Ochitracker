@@ -2750,6 +2750,16 @@ button:disabled{opacity:.58;cursor:wait;filter:saturate(.6)}
 .ochi-add-trade{border-color:rgba(217,181,109,.48)!important}
 #ochiFullBackupSection .section-icon{color:#d9b56d}
 #ochiFullBackupSection button{border-color:rgba(217,181,109,.55)}
+.historical-filter-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 12px}
+.historical-filter-grid label{display:flex;flex-direction:column;gap:5px;color:#a9bdd2;font-size:11px;font-weight:700}
+.historical-filter-grid input,.historical-filter-grid select{width:100%;min-width:0;min-height:40px;padding:8px 10px;border:1px solid #29445d;border-radius:9px;background:#091827;color:#edf4fc}
+.historical-filter-grid button{align-self:end;min-height:40px}
+.historical-pagination{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 10px;padding:10px 12px;border:1px solid #1b344e;border-radius:10px;background:#0a1725;color:#a9bdd2;font-size:11px}
+.historical-pagination-actions{display:flex;align-items:center;gap:8px}
+.historical-pagination-actions button{padding:7px 10px;font-size:11px}
+.historical-pagination-actions button:disabled{opacity:.4;cursor:not-allowed}
+@media(max-width:640px){.historical-filter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.historical-pagination{align-items:flex-start}.historical-pagination-actions{width:100%;justify-content:space-between}}
+@media(max-width:380px){.historical-filter-grid{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:no-preference){.ochi-nav-link{transition:background .18s ease,border-color .18s ease,color .18s ease}}
 </style>
 </head>
@@ -3954,6 +3964,23 @@ button:disabled{opacity:.58;cursor:wait;filter:saturate(.6)}
 </div>
 <div aria-live="polite" class="trade-history-status" id="tradeHistoryStatus">Historical records: loading…</div>
 <div class="historical-trades-content" hidden="" id="historicalTradesContent">
+<div class="historical-filter-grid" aria-label="Historical trade filters">
+  <label>Search instrument<input id="historySearch" type="search" placeholder="Search pair / instrument"/></label>
+  <label>Result<select id="historyResultFilter"><option value="ALL">All results</option><option value="WIN">Wins</option><option value="LOSS">Losses</option><option value="BE">Breakeven</option></select></label>
+  <label>Direction<select id="historyDirectionFilter"><option value="ALL">All directions</option><option value="BUY">Buy</option><option value="SELL">Sell</option></select></label>
+  <label>From date<input id="historyFromDate" type="date"/></label>
+  <label>To date<input id="historyToDate" type="date"/></label>
+  <label>Sort by<select id="historySort"><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="profit-high">Highest P/L</option><option value="profit-low">Lowest P/L</option></select></label>
+  <button id="historyClearFilters" type="button" class="secondary">Clear filters</button>
+</div>
+<div class="historical-pagination">
+  <span id="historyResultCount" aria-live="polite">No results yet</span>
+  <div class="historical-pagination-actions">
+    <button id="historyPrevPage" type="button" class="secondary" disabled>Previous</button>
+    <span id="historyPageStatus">Page 1 of 1</span>
+    <button id="historyNextPage" type="button" class="secondary" disabled>Next</button>
+  </div>
+</div>
 <div class="historical-trades-scroll">
 <table class="historical-trades-table">
 <thead>
@@ -8625,163 +8652,120 @@ function toggleHistoricalTrades(){
   }
 }
 
-function renderTradeHistory(){
+let historicalDataPage=1;
+const HISTORICAL_PAGE_SIZE=25;
+let historicalFiltersBound=false;
 
-  const body=document.getElementById("tradeTableBody");
-
-  if(!body){
-    return;
-  }
-
-  const safeTrades=
-    Array.isArray(trades)
-      ? trades
-      : [];
-
-  if(!safeTrades.length){
-
-    body.innerHTML=`
-      <tr>
-        <td
-          colspan="12"
-          class="muted"
-          style="text-align:center;padding:25px">
-          No trades recorded yet.
-        </td>
-      </tr>
-    `;
-
-    updateTradeHistoryStatus(0);
-    return;
-  }
-
-  const ordered=[...safeTrades].sort((a,b)=>{
-
-    const dateCompare=
-      String(b.date || "")
-        .localeCompare(
-          String(a.date || "")
-        );
-
-    if(dateCompare!==0){
-      return dateCompare;
-    }
-
-    return safeNumber(b.id)-safeNumber(a.id);
-
+function getFilteredHistoricalTrades(source){
+  const query=(document.getElementById("historySearch")?.value||"").trim().toLowerCase();
+  const result=document.getElementById("historyResultFilter")?.value||"ALL";
+  const direction=document.getElementById("historyDirectionFilter")?.value||"ALL";
+  const from=document.getElementById("historyFromDate")?.value||"";
+  const to=document.getElementById("historyToDate")?.value||"";
+  const sort=document.getElementById("historySort")?.value||"newest";
+  const filtered=source.filter(t=>{
+    const pair=String(t.pair||"").toLowerCase();
+    const outcome=String(t.result||"BE").toUpperCase();
+    const side=String(t.direction||"BUY").toUpperCase();
+    const date=String(t.date||"");
+    return (!query||pair.includes(query)) &&
+      (result==="ALL"||outcome===result) &&
+      (direction==="ALL"||side===direction) &&
+      (!from||date>=from) &&
+      (!to||date<=to);
   });
-
-  body.innerHTML=ordered.map(t=>{
-
-    const result=
-      String(t.result || "BE").toUpperCase();
-
-    const resultClass=
-      result==="WIN"
-        ? "result-win"
-        : result==="LOSS"
-          ? "result-loss"
-          : "result-be";
-
-    const direction=
-      String(t.direction || "BUY").toUpperCase();
-
-    const directionClass=
-      direction==="BUY"
-        ? "direction-buy"
-        : "direction-sell";
-
-    const profit=safeNumber(t.profit);
-    const r=safeNumber(t.rMultiple);
-    const risk=safeNumber(t.risk);
-
-    return `
-      <tr>
-        <td>${escapeHTML(t.date || "Not recorded")}</td>
-
-        <td>
-          <strong>
-            ${escapeHTML(t.pair || "Not recorded")}
-          </strong>
-        </td>
-
-        <td>
-          <span class="direction-badge ${directionClass}">
-            ${escapeHTML(direction)}
-          </span>
-        </td>
-
-        <td>${escapeHTML(t.session || "Not recorded")}</td>
-
-        <td>${escapeHTML(t.entryModel || "Not recorded")}</td>
-
-        <td>
-          <span class="result-badge ${resultClass}">
-            ${escapeHTML(result)}
-          </span>
-        </td>
-
-        <td class="${
-          profit>0
-            ? "positive"
-            : profit<0
-              ? "negative"
-              : ""
-        }">
-          ${money(profit)}
-        </td>
-
-        <td>${r.toFixed(2)}R</td>
-
-        <td>${money(risk)}</td>
-
-        <td>
-          <button
-            class="trade-view-btn"
-            type="button"
-            data-trade-view="${escapeHTML(String(t.id))}">
-            View
-          </button>
-        </td>
-
-        <td>
-          <button
-            class="trade-manage-btn"
-            type="button"
-            data-trade-manage="${escapeHTML(String(t.id))}">
-            ${t.managementStatus === "Reviewed" ? "Edit" : "Manage"}
-          </button>
-        </td>
-
-        <td>
-          <button
-            class="danger"
-            type="button"
-            style="padding:6px 9px;font-size:10px;width:auto"
-            onclick='deleteTrade(${JSON.stringify(t.id)})'>
-            Delete
-          </button>
-        </td>
-      </tr>
-    `;
-  }).join("");
-
-  body.querySelectorAll("[data-trade-view]").forEach(btn=>{
-    btn.addEventListener("click",()=>{
-      showTradeReview(btn.getAttribute("data-trade-view"));
-    });
+  filtered.sort((a,b)=>{
+    if(sort==="profit-high")return safeNumber(b.profit)-safeNumber(a.profit);
+    if(sort==="profit-low")return safeNumber(a.profit)-safeNumber(b.profit);
+    const byDate=String(b.date||"").localeCompare(String(a.date||""));
+    const byId=safeNumber(b.id)-safeNumber(a.id);
+    return sort==="oldest" ? -byDate||-byId : byDate||byId;
   });
-
-  body.querySelectorAll("[data-trade-manage]").forEach(btn=>{
-    btn.addEventListener("click",()=>{
-      openTradeManagement(btn.getAttribute("data-trade-manage"));
-    });
-  });
-
-  updateTradeHistoryStatus(ordered.length);
-  renderTradeManagementSummary();
+  return filtered;
 }
 
+function updateHistoricalPagination(total,pageCount,start,end){
+  const count=document.getElementById("historyResultCount");
+  const page=document.getElementById("historyPageStatus");
+  const previous=document.getElementById("historyPrevPage");
+  const next=document.getElementById("historyNextPage");
+  if(count)count.textContent=total ? "Showing "+start+"–"+end+" of "+total+" matching trades" : "No trades match the selected filters";
+  if(page)page.textContent="Page "+historicalDataPage+" of "+pageCount;
+  if(previous)previous.disabled=historicalDataPage<=1;
+  if(next)next.disabled=historicalDataPage>=pageCount;
+}
+
+function bindHistoricalFilters(){
+  if(historicalFiltersBound)return;
+  const rerender=()=>{historicalDataPage=1;renderTradeHistory();};
+  ["historySearch","historyResultFilter","historyDirectionFilter","historyFromDate","historyToDate","historySort"].forEach(id=>{
+    const field=document.getElementById(id);
+    if(!field)return;
+    field.addEventListener(field.tagName==="INPUT"?"input":"change",rerender);
+  });
+  document.getElementById("historyClearFilters")?.addEventListener("click",()=>{
+    ["historySearch","historyFromDate","historyToDate"].forEach(id=>{const el=document.getElementById(id);if(el)el.value="";});
+    ["historyResultFilter","historyDirectionFilter"].forEach(id=>{const el=document.getElementById(id);if(el)el.value="ALL";});
+    const sort=document.getElementById("historySort");if(sort)sort.value="newest";
+    historicalDataPage=1;renderTradeHistory();
+  });
+  document.getElementById("historyPrevPage")?.addEventListener("click",()=>{
+    if(historicalDataPage>1){historicalDataPage--;renderTradeHistory();}
+  });
+  document.getElementById("historyNextPage")?.addEventListener("click",()=>{
+    const total=getFilteredHistoricalTrades(Array.isArray(trades)?trades:[]).length;
+    const pages=Math.max(1,Math.ceil(total/HISTORICAL_PAGE_SIZE));
+    if(historicalDataPage<pages){historicalDataPage++;renderTradeHistory();}
+  });
+  historicalFiltersBound=true;
+}
+
+function renderTradeHistory(){
+  const body=document.getElementById("tradeTableBody");
+  if(!body)return;
+  bindHistoricalFilters();
+  const safeTrades=Array.isArray(trades)?trades:[];
+  const filtered=getFilteredHistoricalTrades(safeTrades);
+  const pageCount=Math.max(1,Math.ceil(filtered.length/HISTORICAL_PAGE_SIZE));
+  historicalDataPage=Math.min(Math.max(1,historicalDataPage),pageCount);
+  const start=filtered.length?(historicalDataPage-1)*HISTORICAL_PAGE_SIZE:0;
+  const pageTrades=filtered.slice(start,start+HISTORICAL_PAGE_SIZE);
+  updateHistoricalPagination(filtered.length,pageCount,filtered.length?start+1:0,Math.min(start+HISTORICAL_PAGE_SIZE,filtered.length));
+  const status=document.getElementById("tradeHistoryStatus");
+  if(status){
+    status.textContent=filtered.length
+      ? "Showing "+(start+1)+"–"+Math.min(start+HISTORICAL_PAGE_SIZE,filtered.length)+" of "+filtered.length+" matching trades · "+safeTrades.length+" total in journal."
+      : safeTrades.length?"No trades match the selected filters.":"Trade History: no trades recorded.";
+  }
+  if(!pageTrades.length){
+    body.innerHTML='<tr><td colspan="12" class="muted" style="text-align:center;padding:25px">'+(safeTrades.length?"No trades match these filters.":"No trades recorded yet.")+'</td></tr>';
+    return;
+  }
+  body.innerHTML=pageTrades.map(t=>{
+    const result=String(t.result||"BE").toUpperCase();
+    const resultClass=result==="WIN"?"result-win":result==="LOSS"?"result-loss":"result-be";
+    const direction=String(t.direction||"BUY").toUpperCase();
+    const directionClass=direction==="BUY"?"direction-buy":"direction-sell";
+    const profit=safeNumber(t.profit),r=safeNumber(t.rMultiple),risk=safeNumber(t.risk);
+    return '<tr>'+
+      '<td>'+escapeHTML(t.date||"Not recorded")+'</td>'+
+      '<td><strong>'+escapeHTML(t.pair||"Not recorded")+'</strong></td>'+
+      '<td><span class="direction-badge '+directionClass+'">'+escapeHTML(direction)+'</span></td>'+
+      '<td>'+escapeHTML(t.session||"Not recorded")+'</td>'+
+      '<td>'+escapeHTML(t.entryModel||"Not recorded")+'</td>'+
+      '<td><span class="result-badge '+resultClass+'">'+escapeHTML(result)+'</span></td>'+
+      '<td class="'+(profit>0?"positive":profit<0?"negative":"")+'">'+money(profit)+'</td>'+
+      '<td>'+r.toFixed(2)+'R</td>'+
+      '<td>'+money(risk)+'</td>'+
+      '<td><button class="trade-view-btn" type="button" data-trade-view="'+escapeHTML(String(t.id))+'">View</button></td>'+
+      '<td><button class="trade-manage-btn" type="button" data-trade-manage="'+escapeHTML(String(t.id))+'">'+(t.managementStatus==="Reviewed"?"Edit":"Manage")+'</button></td>'+
+      '<td><button class="danger" type="button" style="padding:6px 9px;font-size:10px;width:auto" onclick=\'deleteTrade('+JSON.stringify(t.id)+')\'>Delete</button></td>'+
+      '</tr>';
+  }).join("");
+  body.querySelectorAll("[data-trade-view]").forEach(btn=>btn.addEventListener("click",()=>showTradeReview(btn.getAttribute("data-trade-view"))));
+  body.querySelectorAll("[data-trade-manage]").forEach(btn=>btn.addEventListener("click",()=>openTradeManagement(btn.getAttribute("data-trade-manage"))));
+  renderTradeManagementSummary();
+}
 
 function showTradeReview(tradeId){
 
