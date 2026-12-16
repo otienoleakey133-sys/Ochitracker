@@ -55,11 +55,9 @@ async function readExistingDB(dbName,storeNames){
 async function buildPayload(){
  const trades=readJSON(KEYS.trades,[]),risk=readJSON(KEYS.risk,{}),reports=readJSON(KEYS.reports,[]);
  if(!Array.isArray(trades)||!risk||Array.isArray(risk)||!Array.isArray(reports))throw new Error("Local application datasets failed validation.");
- let evidence={records:[],images:[],note:"Evidence module unavailable at export."};
- if(window.OTEvidence&&typeof window.OTEvidence.exportBackup==="function"){
-  evidence=await window.OTEvidence.exportBackup();
-  if(!evidence||!Array.isArray(evidence.records)||!Array.isArray(evidence.images))throw new Error("Evidence export failed validation.");
- }
+ if(!window.OTEvidence||typeof window.OTEvidence.exportBackup!=="function")throw new Error("Evidence Lab export is unavailable. Backup stopped to avoid silently omitting screenshots.");
+ const evidence=await window.OTEvidence.exportBackup();
+ if(!evidence||!Array.isArray(evidence.records)||!Array.isArray(evidence.images))throw new Error("Evidence export failed validation.");
  const idb=await readExistingDB("OchiTrackerDatabase",["trades","riskSettings","reportHistory","metadata"]);
  const recoveryDB=await readExistingDB("OchiTrackerRecoveryDB",["snapshots"]);
  const recoverySnapshots=recoveryDB.stores.snapshots||[];
@@ -91,7 +89,10 @@ async function create(){
  const envelope={format:"OchiTracker Independent Recovery Package",manifest,payload};
  manifest.packageChecksum=await sha(JSON.stringify(envelope));
  download(JSON.stringify(envelope,null,2),"OchiTracker-Independent-Recovery-"+new Date().toISOString().replace(/[:.]/g,"-")+".json");
- setStatus("Package created. Trades: "+payload.counts.trades+" · Reports: "+payload.counts.reports+" · Evidence: "+payload.counts.evidenceRecords+" · Screenshots: "+payload.counts.screenshots+". Save it to Android Downloads. This is not yet a cloud database backup.");
+ const dbWarnings=[];
+ if(!payload.datasets.indexedDB.available)dbWarnings.push("main IndexedDB: "+payload.source.indexedDB.applicationDatabase);
+ if(!payload.source.indexedDB.recoveryDatabase.includes("Read-only export completed"))dbWarnings.push("automatic snapshots: "+payload.source.indexedDB.recoveryDatabase);
+ setStatus("Package created. Trades: "+payload.counts.trades+" · Reports: "+payload.counts.reports+" · Evidence: "+payload.counts.evidenceRecords+" · Screenshots: "+payload.counts.screenshots+" · Automatic snapshots: "+payload.counts.recoverySnapshots+". "+(dbWarnings.length?"CHECK: "+dbWarnings.join(" | ")+".":"Local database exports included.")+" Save it to Android Downloads. This is not a cloud database backup.");
 }
 async function verify(){
  if(!isOwner())throw new Error("Owner authorization required.");
