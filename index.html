@@ -7838,7 +7838,7 @@ function changeCalendarMonth(amount){
 }
 
 function calendarDateIsValid(value){
-  if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(value||"")))return false;
+  if(!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(String(value||"")))return false;
   const parts=String(value).split("-").map(Number);
   const date=new Date(parts[0],parts[1]-1,parts[2]);
   return date.getFullYear()===parts[0]&&date.getMonth()===parts[1]-1&&date.getDate()===parts[2];
