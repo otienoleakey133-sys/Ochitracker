@@ -2807,6 +2807,98 @@ main.container>section[id]{scroll-margin-top:24px}
   main.container>section[id]{scroll-margin-top:72px}
 }
 </style>
+<style id="ochi-executive-visual-system-717">
+/* Executive visual system 7.17 — unified hierarchy, contrast and responsive finish. */
+:root{
+  --ot-gold:#d7b56d;
+  --ot-gold-bright:#f0d79e;
+  --ot-gold-line:rgba(215,181,109,.24);
+  --ot-ink:#eaf0f8;
+  --ot-muted:#93a5bb;
+  --ot-panel:#0b1728;
+  --ot-panel-raised:#102039;
+  --ot-positive:#62d6a3;
+  --ot-negative:#ff8292;
+}
+html{scroll-behavior:smooth;scroll-padding-top:78px}
+body{color:var(--ot-ink);font-feature-settings:"ss01" on,"cv11" on}
+main.container{max-width:1580px;padding-left:clamp(12px,2vw,28px);padding-right:clamp(12px,2vw,28px)}
+main.container>section[id]:not([hidden]){
+  position:relative;
+  margin-top:20px;
+  padding:clamp(14px,2vw,22px);
+  border:1px solid rgba(126,153,187,.16);
+  border-radius:16px;
+  background:linear-gradient(145deg,rgba(12,25,43,.94),rgba(7,15,27,.96));
+  box-shadow:0 12px 34px rgba(0,0,0,.16);
+}
+main.container>section[id]:not([hidden])>.section-heading{
+  padding-bottom:13px;
+  margin-bottom:16px;
+  border-bottom:1px solid rgba(215,181,109,.16);
+}
+.section-title h2,main.container>section[id]>h2{color:#f2f5fb;letter-spacing:-.025em}
+.section-description{color:var(--ot-muted);line-height:1.65}
+.phase-badge{border-color:var(--ot-gold-line)!important;color:var(--ot-gold-bright)!important;background:rgba(215,181,109,.07)!important}
+.card,.panel,.analytics-card,.equity-analytics-card,.setup-intel-card{
+  border-color:rgba(126,153,187,.18);
+  background:linear-gradient(150deg,rgba(16,32,54,.94),rgba(9,19,33,.97));
+  box-shadow:0 8px 24px rgba(0,0,0,.13);
+}
+.card:hover,.panel:hover,.analytics-card:hover,.equity-analytics-card:hover{
+  border-color:rgba(215,181,109,.3);
+}
+input,select,textarea{
+  color:var(--ot-ink);
+  accent-color:var(--ot-gold);
+}
+input:focus,select:focus,textarea:focus{
+  border-color:rgba(215,181,109,.62)!important;
+  box-shadow:0 0 0 3px rgba(215,181,109,.09);
+}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{
+  outline:2px solid var(--ot-gold)!important;outline-offset:3px
+}
+table thead th{color:#d9c28e}
+table tbody tr{border-color:rgba(126,153,187,.13)}
+table tbody tr:hover{background:rgba(215,181,109,.035)}
+.ochi-market-terminal{
+  border-color:var(--ot-gold-line);
+  background:linear-gradient(145deg,rgba(13,29,49,.99),rgba(6,14,26,.99));
+  box-shadow:0 18px 44px rgba(0,0,0,.24);
+}
+.ochi-market-status{transition:background .18s ease,border-color .18s ease,color .18s ease}
+.ochi-market-status[data-state="loading"]{color:#f0d79e;border-color:rgba(215,181,109,.32);background:rgba(215,181,109,.07)}
+.ochi-market-status[data-state="loading"] .ochi-market-dot{background:#d7b56d;box-shadow:0 0 9px rgba(215,181,109,.45)}
+.ochi-market-status[data-state="ready"]{color:#8ce5ad;border-color:rgba(93,207,142,.35);background:rgba(30,110,65,.13)}
+.ochi-market-status[data-state="ready"] .ochi-market-dot{background:#43d17d;box-shadow:0 0 10px rgba(67,209,125,.45)}
+.ochi-market-status[data-state="error"]{color:#ffb0b8;border-color:rgba(255,120,135,.35);background:rgba(123,36,50,.13)}
+.ochi-market-status[data-state="error"] .ochi-market-dot{background:#ff8292;box-shadow:0 0 9px rgba(255,130,146,.4)}
+.ochi-market-actions{display:inline-flex;align-items:center;gap:12px;flex-wrap:wrap}
+.ochi-market-refresh{
+  min-height:32px;padding:6px 11px;border:1px solid var(--ot-gold-line);
+  border-radius:8px;background:rgba(215,181,109,.08);color:var(--ot-gold-bright);
+  font-size:11px;font-weight:800;cursor:pointer
+}
+.ochi-market-refresh:hover{background:rgba(215,181,109,.15);border-color:rgba(215,181,109,.48)}
+.ochi-market-refresh:disabled{opacity:.58;cursor:wait}
+.ochi-market-tf button[aria-pressed="true"]{
+  color:#f8e8c2;background:rgba(215,181,109,.14);border-color:rgba(215,181,109,.55)
+}
+#ochiFullBackupSection .card{border-color:var(--ot-gold-line)!important}
+#ochiFullBackupSection .section-heading{border-bottom-color:var(--ot-gold-line)}
+@media(max-width:700px){
+  main.container>section[id]:not([hidden]){margin-top:13px;padding:13px;border-radius:13px}
+  .ochi-market-head{gap:10px}
+  .ochi-market-status{white-space:normal}
+  .ochi-market-actions{width:100%;justify-content:space-between}
+  .ochi-market-chart{height:460px}
+}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important}
+}
+</style>
 </head>
 <body>
 <div id="ochiAuthGate" role="dialog" aria-modal="true" aria-labelledby="ochiGateTitle">
@@ -2977,7 +3069,7 @@ main.container>section[id]{scroll-margin-top:24px}
       <h2 class="ochi-market-title" id="ochiMarketTitle">Ochi Market Terminal</h2>
       <div class="ochi-market-subtitle">Follow live-updating market charts in the same workspace as your trading journal. Start with Forex; gold, indices and other instruments are ready in the instrument selector.</div>
     </div>
-    <div class="ochi-market-status"><span class="ochi-market-dot"></span> Chart connection via TradingView</div>
+    <div class="ochi-market-status" id="ochiMarketStatus" data-state="loading" role="status" aria-live="polite"><span class="ochi-market-dot"></span><span id="ochiMarketStatusText">Connecting to TradingView chart embed…</span></div>
   </div>
   <div class="ochi-market-controls">
     <div class="ochi-market-field"><label for="ochiMarketSymbol">Instrument</label><select id="ochiMarketSymbol">
@@ -2990,7 +3082,7 @@ main.container>section[id]{scroll-margin-top:24px}
     <div class="ochi-market-field"><label>Chart source</label><div style="min-height:43px;display:flex;align-items:center;color:#a9bdd2;font-size:12px">TradingView · Advanced Chart</div></div>
   </div>
   <div class="ochi-market-chart" aria-label="TradingView live market chart"><div id="ochiMarketWidget" class="ochi-tv-widget"><div class="ochi-tv-loading" id="ochiMarketLoading">Loading TradingView chart…<br> If the chart does not appear, use “Open full chart on TradingView” below.</div></div></div>
-  <div class="ochi-market-foot"><span>Use the chart controls to inspect price action, zoom, and change chart settings.</span><span><a id="ochiMarketOpenExternal" href="https://www.tradingview.com/chart/?symbol=FX%3AEURUSD" target="_blank" rel="noopener noreferrer">Open full chart on TradingView ↗</a></span></div>
+  <div class="ochi-market-foot"><span>Use the chart controls to inspect price action, zoom, and change chart settings. Feed availability and delay depend on the selected provider.</span><span class="ochi-market-actions"><button type="button" class="ochi-market-refresh" id="ochiMarketRefresh">Reload chart</button><a id="ochiMarketOpenExternal" href="https://www.tradingview.com/chart/?symbol=FX%3AEURUSD" target="_blank" rel="noopener noreferrer">Open full chart on TradingView ↗</a></span></div>
   <div class="ochi-market-disclaimer"><strong>Market-data note:</strong> this embeds TradingView’s chart service; real-time availability, exchange coverage, and any delays depend on the symbol and data provider. This is a charting view only—not broker execution, a guaranteed tick feed, or an automated trade signal. Your existing OchiTracker journal and records remain separate.</div>
 </section>
 
@@ -12699,19 +12791,31 @@ footer{border-top-color:var(--ot-gold-line)!important;color:#788aa5!important}
 
 
 <script>
-/* Ochi Market Terminal: official TradingView Advanced Chart embed. Kept isolated from journal storage. */
+/* Ochi Market Terminal: official TradingView Advanced Chart embed. Isolated from journal storage. */
 (function(){
   'use strict';
   const symbolSelect=document.getElementById('ochiMarketSymbol');
   const widget=document.getElementById('ochiMarketWidget');
-  const loading=document.getElementById('ochiMarketLoading');
   const openLink=document.getElementById('ochiMarketOpenExternal');
+  const status=document.getElementById('ochiMarketStatus');
+  const statusText=document.getElementById('ochiMarketStatusText');
+  const refreshButton=document.getElementById('ochiMarketRefresh');
   const buttons=Array.from(document.querySelectorAll('[data-ochi-tf]'));
   if(!symbolSelect||!widget||!openLink)return;
   let interval='15';
+  let renderToken=0;
+  function setStatus(state,message){
+    if(status)status.dataset.state=state;
+    if(statusText)statusText.textContent=message;
+  }
   function renderChart(){
+    const token=++renderToken;
     const selected=symbolSelect.value||'FX:EURUSD';
+    const timeframe=buttons.find(button=>button.dataset.ochiTf===interval);
+    const timeframeLabel=timeframe?timeframe.textContent.trim():interval;
     openLink.href='https://www.tradingview.com/chart/?symbol='+encodeURIComponent(selected);
+    setStatus('loading','Loading chart embed · '+selected+' · '+timeframeLabel);
+    if(refreshButton){refreshButton.disabled=true;refreshButton.textContent='Loading…';}
     widget.innerHTML='';
     const container=document.createElement('div');
     container.className='tradingview-widget-container';
@@ -12726,17 +12830,32 @@ footer{border-top-color:var(--ot-gold-line)!important;color:#788aa5!important}
     copyright.style.cssText='height:32px;display:flex;align-items:center;justify-content:center;font:11px Arial,sans-serif;color:#8298af';
     const attribution=document.createElement('a');
     attribution.href='https://www.tradingview.com/'; attribution.target='_blank'; attribution.rel='noopener noreferrer';
-    attribution.style.cssText='color:#70b7ff;text-decoration:none'; attribution.textContent='Charts by TradingView';
+    attribution.style.cssText='color:#d7b56d;text-decoration:none'; attribution.textContent='Charts by TradingView';
     copyright.appendChild(attribution); container.appendChild(copyright); widget.appendChild(container);
     const script=document.createElement('script');
     script.type='text/javascript'; script.async=true;
     script.src='https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js';
-    script.onerror=function(){widget.innerHTML='<div class="ochi-tv-loading">TradingView could not load inside this page. Check your connection or browser content blockers, then use “Open full chart on TradingView” below.</div>';};
+    script.onload=function(){
+      if(token!==renderToken)return;
+      setStatus('ready','Chart embed loaded · feed timing depends on provider');
+      if(refreshButton){refreshButton.disabled=false;refreshButton.textContent='Reload chart';}
+    };
+    script.onerror=function(){
+      if(token!==renderToken)return;
+      setStatus('error','Chart embed unavailable · use the external chart link');
+      widget.innerHTML='<div class="ochi-tv-loading">TradingView could not load inside this page. Check your connection or browser content blockers, then use “Open full chart on TradingView” below.</div>';
+      if(refreshButton){refreshButton.disabled=false;refreshButton.textContent='Try again';}
+    };
     script.text=JSON.stringify({autosize:true,symbol:selected,interval:interval,timezone:'Africa/Nairobi',theme:'dark',style:'1',locale:'en',allow_symbol_change:true,calendar:false,support_host:'https://www.tradingview.com',withdateranges:true,hide_side_toolbar:false,details:false,hotlist:false,studies:[],show_popup_button:true,backgroundColor:'#050c16',gridColor:'rgba(42, 46, 57, 0.35)',save_image:false,watchlist:[]});
     container.appendChild(script);
   }
   symbolSelect.addEventListener('change',renderChart);
-  buttons.forEach(function(button){button.addEventListener('click',function(){interval=button.dataset.ochiTf||'15';buttons.forEach(function(other){other.setAttribute('aria-pressed',String(other===button));});renderChart();});});
+  buttons.forEach(function(button){button.addEventListener('click',function(){
+    interval=button.dataset.ochiTf||'15';
+    buttons.forEach(function(other){other.setAttribute('aria-pressed',String(other===button));});
+    renderChart();
+  });});
+  if(refreshButton)refreshButton.addEventListener('click',renderChart);
   renderChart();
 })();
 </script>
