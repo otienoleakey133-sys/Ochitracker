@@ -29,21 +29,28 @@ function readJSON(key,fallback){
  const raw=localStorage.getItem(key);if(raw===null)return fallback;
  try{return JSON.parse(raw);}catch(_){throw new Error("Local data is invalid JSON: "+key);}
 }
-async function openIDB(){
- if(!window.indexedDB||typeof indexedDB.databases!=="function")return null;
+async function readExistingDB(dbName,storeNames){
+ if(!window.indexedDB)return {available:false,stores:{},note:"IndexedDB is unavailable."};
+ if(typeof indexedDB.databases!=="function")return {available:false,stores:{},note:"This browser cannot safely enumerate existing databases; database export was skipped to avoid creating an empty database."};
  const known=await indexedDB.databases();
- if(!known.some(x=>x.name==="OchiTrackerDatabase"))return null;
- return await new Promise((resolve,reject)=>{
-  const r=indexedDB.open("OchiTrackerDatabase");
-  r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error||new Error("Could not open local database."));
+ if(!known.some(x=>x.name===dbName))return {available:false,stores:Object.fromEntries(storeNames.map(n=>[n,[]])),note:"Database does not exist on this device."};
+ const db=await new Promise((resolve,reject)=>{
+  const r=indexedDB.open(dbName);
+  r.onsuccess=()=>resolve(r.result);
+  r.onerror=()=>reject(r.error||new Error("Could not open "+dbName+"."));
  });
-}
-function getAll(db,name){
- return new Promise((resolve,reject)=>{
-  if(!db||!db.objectStoreNames.contains(name)){resolve([]);return;}
-  const r=db.transaction(name,"readonly").objectStore(name).getAll();
-  r.onsuccess=()=>resolve(r.result||[]);r.onerror=()=>reject(r.error||new Error("Could not read "+name+"."));
- });
+ try{
+  const stores={};
+  for(const name of storeNames){
+   if(!db.objectStoreNames.contains(name)){stores[name]=[];continue;}
+   stores[name]=await new Promise((resolve,reject)=>{
+    const r=db.transaction(name,"readonly").objectStore(name).getAll();
+    r.onsuccess=()=>resolve(r.result||[]);
+    r.onerror=()=>reject(r.error||new Error("Could not read "+dbName+"/"+name+"."));
+   });
+  }
+  return {available:true,stores,note:"Read-only export completed."};
+ }finally{db.close();}
 }
 async function buildPayload(){
  const trades=readJSON(KEYS.trades,[]),risk=readJSON(KEYS.risk,{}),reports=readJSON(KEYS.reports,[]);
@@ -53,14 +60,17 @@ async function buildPayload(){
   evidence=await window.OTEvidence.exportBackup();
   if(!evidence||!Array.isArray(evidence.records)||!Array.isArray(evidence.images))throw new Error("Evidence export failed validation.");
  }
- const db=await openIDB();let idb={available:!!db,stores:{}};
- if(db){try{for(const n of ["trades","riskSettings","reportHistory","metadata"])idb.stores[n]=await getAll(db,n);}finally{db.close();}}
+ const idb=await readExistingDB("OchiTrackerDatabase",["trades","riskSettings","reportHistory","metadata"]);
+ const recoveryDB=await readExistingDB("OchiTrackerRecoveryDB",["snapshots"]);
+ const recoverySnapshots=recoveryDB.stores.snapshots||[];
  return {
   app:"OchiTracker",packageType:"ochitracker-local-application-recovery",packageVersion:1,
   engineVersion:VERSION,createdAt:new Date().toISOString(),
-  source:{applicationVersion:"Phase 7.26.2",scope:"local browser application data only; excludes cloud database infrastructure, cloud records and credentials"},
-  datasets:{trades,riskSettings:risk,reportHistory:reports,evidence,indexedDB:idb},
+  source:{applicationVersion:"Phase 7.26.2",scope:"local browser application data, Evidence Lab screenshots and device-local automatic recovery snapshots; excludes Supabase cloud database infrastructure, cloud records, Auth accounts and credentials",
+   indexedDB:{applicationDatabase:idb.note,recoveryDatabase:recoveryDB.note}},
+  datasets:{trades,riskSettings:risk,reportHistory:reports,evidence,indexedDB:idb,recoverySnapshots},
   counts:{trades:trades.length,reports:reports.length,evidenceRecords:evidence.records.length,screenshots:evidence.images.length,
+   recoverySnapshots:recoverySnapshots.length,
    indexedDBStores:Object.fromEntries(Object.entries(idb.stores).map(([k,v])=>[k,v.length]))}
  };
 }
@@ -70,7 +80,7 @@ function download(text,name){
 }
 function validPayload(p){
  const d=p&&p.datasets;
- return !!(p&&p.app==="OchiTracker"&&p.packageType==="ochitracker-local-application-recovery"&&p.packageVersion===1&&d&&Array.isArray(d.trades)&&d.riskSettings&&typeof d.riskSettings==="object"&&!Array.isArray(d.riskSettings)&&Array.isArray(d.reportHistory)&&d.evidence&&Array.isArray(d.evidence.records)&&Array.isArray(d.evidence.images)&&d.indexedDB&&d.indexedDB.stores);
+ return !!(p&&p.app==="OchiTracker"&&p.packageType==="ochitracker-local-application-recovery"&&p.packageVersion===1&&d&&Array.isArray(d.trades)&&d.riskSettings&&typeof d.riskSettings==="object"&&!Array.isArray(d.riskSettings)&&Array.isArray(d.reportHistory)&&d.evidence&&Array.isArray(d.evidence.records)&&Array.isArray(d.evidence.images)&&d.indexedDB&&d.indexedDB.stores&&Array.isArray(d.recoverySnapshots));
 }
 async function create(){
  if(!isOwner())throw new Error("Owner authorization required.");
