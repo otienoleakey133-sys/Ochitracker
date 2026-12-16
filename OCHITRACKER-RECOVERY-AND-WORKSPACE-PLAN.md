@@ -96,6 +96,14 @@ Every tab is to be audited and improved incrementally. For each tab, review: dat
 - Trade Management: traceable notes/events linked to trades, validation, and edit permissions.
 - Create Full Backup: completeness manifest, encryption, integrity verification, recovery compatibility, and clear failure reporting.
 
+## Initial tab-audit work completed in this branch
+
+- **Overview:** win rate now uses wins divided by decided trades (wins + losses), with breakeven trades excluded and the denominator rule displayed beside the KPI. Average R and expectancy continue to use all recorded trades.
+- **Overview:** current and best/worst streak calculations now sort a copy of the journal chronologically by trade date and ID. The stored trade array is not reordered or rewritten.
+- **Record a Trade:** profit, risk and R multiple inputs now reject negative values; optional numeric position/price fields are checked for valid non-negative numbers before a trade object is created. Invalid input is rejected before any journal write.
+- **Workspace order:** menu sections are placed immediately after the hero and before non-menu legacy/support panels. Evidence Lab remains immediately after Record a Trade. Existing section IDs and the backup engine are preserved.
+- **Verification:** 20 inline JavaScript blocks compiled successfully; the workspace IDs and the new validation/statistics checks were present in the branch source. This is static verification only. No live browser/mobile interaction test, data restore test, or GitHub Pages deployment has been confirmed.
+
 ## Current release
 
 Workspace content ordering and navigation-heading synchronization are being introduced first. This is a structural/navigation release, not a claim that all six recovery stages or every tab enhancement are already complete.
