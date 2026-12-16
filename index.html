@@ -1421,6 +1421,27 @@ canvas{
   font-size:9px;
   color:#71869c;
 }
+.calendar-month-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 12px}
+.calendar-summary-card{padding:10px 12px;border:1px solid #243d55;border-radius:10px;background:#0a1928;min-width:0}
+.calendar-summary-label{font-size:10px;color:#8da5bd;font-weight:700}
+.calendar-summary-value{font-size:17px;font-weight:900;color:#eef5fc;margin-top:4px;overflow-wrap:anywhere}
+.calendar-summary-note{font-size:9px;color:#738ba4;margin-top:2px}
+.calendar-cell.has-trades{padding:0}
+.calendar-day-button{display:block;width:100%;height:100%;min-height:76px;padding:7px;text-align:left;border:0;border-radius:7px;background:transparent;color:inherit;cursor:pointer}
+.calendar-day-button:focus-visible{outline:2px solid #d9b56d;outline-offset:-2px}
+.calendar-cell.selected{outline:2px solid #d9b56d;outline-offset:1px}
+.calendar-day-detail{margin-top:12px;padding:13px;border:1px solid #243d55;border-radius:11px;background:#0a1928}
+.calendar-day-detail h3{font-size:13px;margin:0 0 8px;color:#e8f0f8}
+.calendar-detail-empty{font-size:11px;color:#849bb2}
+.calendar-detail-list{display:grid;gap:7px}
+.calendar-detail-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 10px;border:1px solid #20384f;border-radius:8px;background:#0d1e2e}
+.calendar-detail-main{min-width:0}
+.calendar-detail-main strong{display:block;font-size:11px;color:#e7eff8}
+.calendar-detail-main span{display:block;font-size:9px;color:#8da4bb;margin-top:2px}
+.calendar-detail-side{text-align:right;white-space:nowrap;font-size:11px;font-weight:800}
+.calendar-detail-side button{display:block;margin-top:4px;padding:5px 8px;font-size:9px}
+@media(max-width:650px){.calendar-month-summary{gap:6px}.calendar-summary-card{padding:8px}.calendar-summary-value{font-size:14px}.calendar-day-button{min-height:58px;padding:5px}}
+@media(max-width:380px){.calendar-month-summary{grid-template-columns:1fr 1fr}.calendar-month-summary .calendar-summary-card:last-child{grid-column:span 2}}
 
 /* =========================================================
    DATA PROTECTION
@@ -3177,7 +3198,11 @@ button:disabled{opacity:.58;cursor:wait;filter:saturate(.6)}
       Next →
     </button>
 </div>
-<div class="calendar" id="calendar">
+<div class="calendar-month-summary" id="calendarMonthSummary" aria-live="polite"></div>
+<div class="calendar" id="calendar" aria-label="Monthly trading performance calendar">
+</div>
+<div class="calendar-day-detail" id="calendarDayDetail" aria-live="polite">
+  <div class="calendar-detail-empty">Select a day with recorded trades to inspect its journal entries.</div>
 </div>
 </section><section id="charts">
 <div class="section-heading">
@@ -7801,202 +7826,113 @@ function resetReportHistory(){
    CALENDAR
 ========================================================= */
 
+let selectedCalendarDate="";
+
 function changeCalendarMonth(amount){
-
-  calendarDate.setMonth(
-    calendarDate.getMonth()+amount
-  );
-
+  const step=Number(amount);
+  if(!Number.isInteger(step)||Math.abs(step)>120)return;
+  calendarDate.setDate(1);
+  calendarDate.setMonth(calendarDate.getMonth()+step);
+  selectedCalendarDate="";
   renderCalendar();
-
 }
 
+function calendarDateIsValid(value){
+  if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(value||"")))return false;
+  const parts=String(value).split("-").map(Number);
+  const date=new Date(parts[0],parts[1]-1,parts[2]);
+  return date.getFullYear()===parts[0]&&date.getMonth()===parts[1]-1&&date.getDate()===parts[2];
+}
+
+function renderCalendarMonthSummary(monthTrades,year,month){
+  const target=document.getElementById("calendarMonthSummary");
+  if(!target)return;
+  const pnl=monthTrades.reduce((sum,t)=>sum+safeNumber(t.profit),0);
+  const wins=monthTrades.filter(t=>String(t.result||"").toUpperCase()==="WIN").length;
+  const losses=monthTrades.filter(t=>String(t.result||"").toUpperCase()==="LOSS").length;
+  const decided=wins+losses;
+  const rate=decided?wins/decided*100:0;
+  const activeDays=new Set(monthTrades.map(t=>t.date)).size;
+  target.innerHTML=
+    '<div class="calendar-summary-card"><div class="calendar-summary-label">Monthly net P/L</div><div class="calendar-summary-value '+(pnl>0?"positive":pnl<0?"negative":"")+'">'+money(pnl)+'</div><div class="calendar-summary-note">'+monthTrades.length+' recorded trades</div></div>'+
+    '<div class="calendar-summary-card"><div class="calendar-summary-label">Decided-trade win rate</div><div class="calendar-summary-value">'+rate.toFixed(1)+'%</div><div class="calendar-summary-note">'+wins+' wins · '+losses+' losses · breakeven excluded</div></div>'+
+    '<div class="calendar-summary-card"><div class="calendar-summary-label">Active trading days</div><div class="calendar-summary-value">'+activeDays+'</div><div class="calendar-summary-note">'+new Date(year,month,1).toLocaleString("default",{month:"long",year:"numeric"})+'</div></div>';
+}
+
+function renderCalendarDayDetail(dateKey,dayTrades){
+  const target=document.getElementById("calendarDayDetail");
+  if(!target)return;
+  if(!dateKey||!dayTrades.length){
+    target.innerHTML='<div class="calendar-detail-empty">Select a day with recorded trades to inspect its journal entries.</div>';
+    return;
+  }
+  const total=dayTrades.reduce((sum,t)=>sum+safeNumber(t.profit),0);
+  const rows=dayTrades.map(t=>{
+    const result=String(t.result||"BE").toUpperCase();
+    const side=String(t.direction||"BUY").toUpperCase();
+    return '<div class="calendar-detail-row"><div class="calendar-detail-main"><strong>'+escapeHTML(t.pair||"Instrument not recorded")+' · '+escapeHTML(side)+'</strong><span>'+escapeHTML(result)+' · '+escapeHTML(t.session||"Session not recorded")+' · '+escapeHTML(t.entryTime||"Time not recorded")+'</span></div><div class="calendar-detail-side '+(safeNumber(t.profit)>0?"positive":safeNumber(t.profit)<0?"negative":"")+'">'+money(safeNumber(t.profit))+'<button type="button" class="secondary" data-calendar-review="'+escapeHTML(String(t.id))+'">Review trade</button></div></div>';
+  }).join("");
+  target.innerHTML='<h3>'+escapeHTML(dateKey)+' · '+dayTrades.length+' trade'+(dayTrades.length===1?"":"s")+' · '+money(total)+'</h3><div class="calendar-detail-list">'+rows+'</div>';
+  target.querySelectorAll("[data-calendar-review]").forEach(button=>{
+    button.addEventListener("click",()=>showTradeReview(button.getAttribute("data-calendar-review")));
+  });
+}
 
 function renderCalendar(){
+  const year=calendarDate.getFullYear();
+  const month=calendarDate.getMonth();
+  const monthName=calendarDate.toLocaleString("default",{month:"long"});
+  const title=document.getElementById("calendarTitle");
+  const calendar=document.getElementById("calendar");
+  if(!title||!calendar)return;
+  title.textContent=monthName+" "+year;
 
-  const year=
-    calendarDate.getFullYear();
-
-  const month=
-    calendarDate.getMonth();
-
-  const monthName=
-    calendarDate.toLocaleString(
-      "default",
-      {
-        month:"long"
-      }
-    );
-
-  document.getElementById(
-    "calendarTitle"
-  ).textContent=
-    `${monthName} ${year}`;
-
-  const firstDay=
-    new Date(
-      year,
-      month,
-      1
-    ).getDay();
-
-  const daysInMonth=
-    new Date(
-      year,
-      month+1,
-      0
-    ).getDate();
+  const monthTrades=(Array.isArray(trades)?trades:[]).filter(t=>{
+    if(!calendarDateIsValid(t.date))return false;
+    const parts=t.date.split("-").map(Number);
+    return parts[0]===year&&parts[1]===month+1;
+  });
+  renderCalendarMonthSummary(monthTrades,year,month);
 
   const dayMap={};
-
-  trades.forEach(t=>{
-
-    const d=
-      new Date(
-        `${t.date}T00:00:00`
-      );
-
-    if(
-      d.getFullYear()===year &&
-      d.getMonth()===month
-    ){
-
-      if(!dayMap[t.date]){
-
-        dayMap[t.date]={
-          profit:0,
-          trades:0
-        };
-
-      }
-
-      dayMap[t.date].profit+=
-        safeNumber(t.profit);
-
-      dayMap[t.date].trades++;
-
-    }
-
+  monthTrades.forEach(t=>{
+    if(!dayMap[t.date])dayMap[t.date]=[];
+    dayMap[t.date].push(t);
   });
 
+  const firstDay=new Date(year,month,1).getDay();
+  const daysInMonth=new Date(year,month+1,0).getDate();
   let html="";
-
-  [
-    "Sun",
-    "Mon",
-    "Tue",
-    "Wed",
-    "Thu",
-    "Fri",
-    "Sat"
-  ].forEach(d=>{
-
-    html+=`
-
-      <div class="calendar-day-name">
-        ${d}
-      </div>
-
-    `;
-
+  ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].forEach(day=>{
+    html+='<div class="calendar-day-name">'+day+'</div>';
   });
+  for(let i=0;i<firstDay;i++)html+='<div class="calendar-cell empty" aria-hidden="true"></div>';
 
-  for(
-    let i=0;
-    i<firstDay;
-    i++
-  ){
-
-    html+=`
-      <div class="calendar-cell empty"></div>
-    `;
-
-  }
-
-  for(
-    let day=1;
-    day<=daysInMonth;
-    day++
-  ){
-
-    const key=
-      `${year}-${
-        String(month+1)
-          .padStart(2,"0")
-      }-${
-        String(day)
-          .padStart(2,"0")
-      }`;
-
-    const data=
-      dayMap[key];
-
-    let cls="";
-
-    if(data){
-
-      if(data.profit>0)
-        cls="good";
-
-      else if(data.profit<0)
-        cls="bad";
-
-      else
-        cls="flat";
-
+  for(let day=1;day<=daysInMonth;day++){
+    const key=year+"-"+String(month+1).padStart(2,"0")+"-"+String(day).padStart(2,"0");
+    const dayTrades=dayMap[key]||[];
+    const pnl=dayTrades.reduce((sum,t)=>sum+safeNumber(t.profit),0);
+    const cls=dayTrades.length?(pnl>0?"good":pnl<0?"bad":"flat"):"";
+    const selected=selectedCalendarDate===key;
+    if(dayTrades.length){
+      html+='<div class="calendar-cell '+cls+(selected?" selected":"")+' has-trades"><button type="button" class="calendar-day-button" data-calendar-date="'+key+'" aria-pressed="'+String(selected)+'" aria-label="'+key+', '+dayTrades.length+' trades, net '+money(pnl)+'"><div class="calendar-date">'+day+'</div><div class="calendar-pnl '+(pnl>0?"positive":pnl<0?"negative":"")+'">'+money(pnl)+'</div><div class="calendar-trades">'+dayTrades.length+' trade'+(dayTrades.length===1?"":"s")+'</div></button></div>';
+    }else{
+      html+='<div class="calendar-cell"><div class="calendar-date">'+day+'</div></div>';
     }
-
-    html+=`
-
-      <div class="calendar-cell ${cls}">
-
-        <div class="calendar-date">
-          ${day}
-        </div>
-
-        ${
-          data
-          ?`
-
-            <div class="calendar-pnl ${
-              data.profit>0
-                ?"positive"
-                :data.profit<0
-                  ?"negative"
-                  :""
-            }">
-
-              ${money(data.profit)}
-
-            </div>
-
-            <div class="calendar-trades">
-
-              ${data.trades}
-              trade${
-                data.trades===1
-                  ?""
-                  :"s"
-              }
-
-            </div>
-
-          `
-          :""
-        }
-
-      </div>
-
-    `;
-
   }
-
-  document.getElementById(
-    "calendar"
-  ).innerHTML=html;
-
+  calendar.innerHTML=html;
+  calendar.querySelectorAll("[data-calendar-date]").forEach(button=>{
+    button.addEventListener("click",()=>{
+      selectedCalendarDate=button.getAttribute("data-calendar-date")||"";
+      renderCalendar();
+      const selectedTrades=dayMap[selectedCalendarDate]||[];
+      renderCalendarDayDetail(selectedCalendarDate,selectedTrades);
+    });
+  });
+  const selectedTrades=selectedCalendarDate?dayMap[selectedCalendarDate]||[]:[];
+  if(selectedCalendarDate&&!selectedTrades.length)selectedCalendarDate="";
+  renderCalendarDayDetail(selectedCalendarDate,selectedTrades);
 }
-
 
 /* =========================================================
    CANVAS
