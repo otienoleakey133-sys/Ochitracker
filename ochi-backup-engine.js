@@ -14,7 +14,6 @@ function isOwner(){
 function setStatus(message,error){
  const el=$("ochiFullBackupStatus");
  if(el){el.textContent=message;el.style.borderColor=error?"#d9534f":"rgba(64,216,255,.3)";}
- const button=$("ochiCreateFullBackupButton");if(button)button.disabled=false;
 }
 function stable(v){
  if(Array.isArray(v))return "["+v.map(stable).join(",")+"]";
@@ -111,7 +110,7 @@ async function create(){
  const c=payload.counts;
  setStatus("BACKUP CREATED AND VERIFIED · Local trades: "+c.localTrades+" · Cloud trades: "+c.cloudTrades+" · Reports: "+c.reports+" · Evidence records: "+c.evidenceRecords+" · Screenshots: "+c.screenshots+" · Recovery snapshots: "+c.recoverySnapshots+" · Cloud deletion records: "+c.cloudDeletionTombstones+". Save the downloaded file to a private location. Database schema, security policies, Auth accounts and project configuration are not included.");
 }
-window.createOchiFullBackup=()=>create().catch(e=>{console.error(e);setStatus("BACKUP FAILED — no package was downloaded: "+(e.message||e),true);});
+window.createOchiFullBackup=()=>create().catch(e=>{console.error(e);const button=$("ochiCreateFullBackupButton");if(button)button.disabled=false;setStatus("BACKUP FAILED — no package was downloaded: "+(e.message||e),true);});
 function applyAccess(){
  const section=$("ochiFullBackupSection"),link=document.querySelector('.ochi-sidebar a[href="#ochiFullBackupSection"]');
  const allowed=isOwner();
