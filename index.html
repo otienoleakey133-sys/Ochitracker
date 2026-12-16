@@ -1421,6 +1421,27 @@ canvas{
   font-size:9px;
   color:#71869c;
 }
+.calendar-month-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 12px}
+.calendar-summary-card{padding:10px 12px;border:1px solid #243d55;border-radius:10px;background:#0a1928;min-width:0}
+.calendar-summary-label{font-size:10px;color:#8da5bd;font-weight:700}
+.calendar-summary-value{font-size:17px;font-weight:900;color:#eef5fc;margin-top:4px;overflow-wrap:anywhere}
+.calendar-summary-note{font-size:9px;color:#738ba4;margin-top:2px}
+.calendar-cell.has-trades{padding:0}
+.calendar-day-button{display:block;width:100%;height:100%;min-height:76px;padding:7px;text-align:left;border:0;border-radius:7px;background:transparent;color:inherit;cursor:pointer}
+.calendar-day-button:focus-visible{outline:2px solid #d9b56d;outline-offset:-2px}
+.calendar-cell.selected{outline:2px solid #d9b56d;outline-offset:1px}
+.calendar-day-detail{margin-top:12px;padding:13px;border:1px solid #243d55;border-radius:11px;background:#0a1928}
+.calendar-day-detail h3{font-size:13px;margin:0 0 8px;color:#e8f0f8}
+.calendar-detail-empty{font-size:11px;color:#849bb2}
+.calendar-detail-list{display:grid;gap:7px}
+.calendar-detail-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 10px;border:1px solid #20384f;border-radius:8px;background:#0d1e2e}
+.calendar-detail-main{min-width:0}
+.calendar-detail-main strong{display:block;font-size:11px;color:#e7eff8}
+.calendar-detail-main span{display:block;font-size:9px;color:#8da4bb;margin-top:2px}
+.calendar-detail-side{text-align:right;white-space:nowrap;font-size:11px;font-weight:800}
+.calendar-detail-side button{display:block;margin-top:4px;padding:5px 8px;font-size:9px}
+@media(max-width:650px){.calendar-month-summary{gap:6px}.calendar-summary-card{padding:8px}.calendar-summary-value{font-size:14px}.calendar-day-button{min-height:58px;padding:5px}}
+@media(max-width:380px){.calendar-month-summary{grid-template-columns:1fr 1fr}.calendar-month-summary .calendar-summary-card:last-child{grid-column:span 2}}
 
 /* =========================================================
    DATA PROTECTION
@@ -2740,6 +2761,42 @@ button:disabled{opacity:.58;cursor:wait;filter:saturate(.6)}
 @media(max-width:520px){#monthlyPerformance{padding:12px}#monthlyPerformance .monthly-performance-row{padding:10px}}
 </style>
 
+
+<style id="ochi-workspace-order-polish">
+/* Explicit numbered route makes the agreed workspace sequence visible on desktop and mobile. */
+.ochi-sequence-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 9px;padding:0 2px;color:#e9eff7}
+.ochi-sequence-heading>div{display:flex;flex-direction:column;gap:3px}
+.ochi-sequence-kicker{font-size:9px;letter-spacing:1.8px;font-weight:900;color:#d9b56d}
+.ochi-sequence-heading strong{font-size:13px;font-weight:800}
+.ochi-sequence-count{padding:5px 8px;border:1px solid rgba(217,181,109,.28);border-radius:999px;color:#d9b56d;font-size:9px;font-weight:800;white-space:nowrap}
+.ochi-workspace-sequence{display:flex;flex-wrap:wrap;gap:7px;padding:10px;margin:0 0 18px;border:1px solid rgba(217,181,109,.2);border-radius:13px;background:linear-gradient(110deg,rgba(13,27,43,.94),rgba(8,17,29,.94))}
+.ochi-workspace-sequence a{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:6px 9px;border:1px solid rgba(103,133,164,.2);border-radius:8px;background:rgba(255,255,255,.025);color:#c4d2e1;text-decoration:none;font-size:10px;font-weight:700;white-space:nowrap}
+.ochi-workspace-sequence a>span{color:#d9b56d;font-size:9px;font-weight:900;font-variant-numeric:tabular-nums}
+.ochi-workspace-sequence a:hover,.ochi-workspace-sequence a:focus-visible{border-color:rgba(217,181,109,.55);background:rgba(217,181,109,.09);color:#ffe5ae}
+.ochi-workspace-sequence a.ochi-sequence-support{margin-left:0;border-style:dashed;color:#9fb3c7}
+.ochi-workspace-sequence a.ochi-sequence-support>span{color:#9fb3c7}
+@media(max-width:650px){.ochi-sequence-heading{margin-top:2px}.ochi-workspace-sequence{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:8px}.ochi-workspace-sequence a{white-space:normal;min-height:38px;padding:7px;font-size:10px}.ochi-workspace-sequence a.ochi-sequence-support{grid-column:1/-1}.ochi-sequence-count{font-size:8px}}
+@media(max-width:360px){.ochi-workspace-sequence{grid-template-columns:1fr}}
+/* Workspace hierarchy: restrained gold accents on the existing dark terminal. */
+.ochi-nav-link.active{border-color:rgba(217,181,109,.42)!important;background:linear-gradient(90deg,rgba(217,181,109,.16),rgba(217,181,109,.045))!important;color:#f4d89b!important;box-shadow:inset 3px 0 0 #d9b56d}
+.ochi-nav-link:focus-visible,.ochi-nav-link:hover{border-color:rgba(217,181,109,.32);color:#f4d89b}
+.ochi-nav-icon{color:#d9b56d}
+.ochi-topbar-eyebrow{color:#d9b56d}
+.ochi-add-trade{border-color:rgba(217,181,109,.48)!important}
+#ochiFullBackupSection .section-icon{color:#d9b56d}
+#ochiFullBackupSection button{border-color:rgba(217,181,109,.55)}
+.historical-filter-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 12px}
+.historical-filter-grid label{display:flex;flex-direction:column;gap:5px;color:#a9bdd2;font-size:11px;font-weight:700}
+.historical-filter-grid input,.historical-filter-grid select{width:100%;min-width:0;min-height:40px;padding:8px 10px;border:1px solid #29445d;border-radius:9px;background:#091827;color:#edf4fc}
+.historical-filter-grid button{align-self:end;min-height:40px}
+.historical-pagination{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 10px;padding:10px 12px;border:1px solid #1b344e;border-radius:10px;background:#0a1725;color:#a9bdd2;font-size:11px}
+.historical-pagination-actions{display:flex;align-items:center;gap:8px}
+.historical-pagination-actions button{padding:7px 10px;font-size:11px}
+.historical-pagination-actions button:disabled{opacity:.4;cursor:not-allowed}
+@media(max-width:640px){.historical-filter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.historical-pagination{align-items:flex-start}.historical-pagination-actions{width:100%;justify-content:space-between}}
+@media(max-width:380px){.historical-filter-grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:no-preference){.ochi-nav-link{transition:background .18s ease,border-color .18s ease,color .18s ease}}
+</style>
 </head>
 <body>
 <div id="ochiAuthGate" role="dialog" aria-modal="true" aria-labelledby="ochiGateTitle">
@@ -2832,15 +2889,28 @@ button:disabled{opacity:.58;cursor:wait;filter:saturate(.6)}
 <!-- =======================================================
      QUICK NAV
 ======================================================= -->
-<nav class="quick-nav">
-<a href="#dashboard">Overview</a><a href="#ochiMarketTerminal">Live Market</a>
-<a href="#tradeEntry">Record Trade</a><a href="#evidenceLab">Evidence</a>
-<a href="#riskEngine">Risk</a>
-<a href="#intelligence">Intelligence</a>
-<a href="#reports">Reports</a>
-<a href="#calendarSection">Calendar</a>
-<a href="#charts">Charts</a>
-<a href="#history">History</a>
+<div class="ochi-sequence-heading">
+  <div><span class="ochi-sequence-kicker">WORKSPACE ROUTE</span><strong>Follow the workspace in sequence</strong></div>
+  <span class="ochi-sequence-count">16 CORE AREAS</span>
+</div>
+<nav class="quick-nav ochi-workspace-sequence" aria-label="OchiTracker workspace sequence">
+<a href="#dashboard"><span>01</span>Overview</a>
+<a href="#tradeEntry"><span>02</span>Record a Trade</a>
+<a class="ochi-sequence-support" href="#evidenceLab"><span>↳</span>Evidence Lab</a>
+<a href="#history"><span>03</span>Historical Data</a>
+<a href="#calendarSection"><span>04</span>Trading Calendar</a>
+<a href="#ofiFundamentalCalendar"><span>05</span>Fundamental Analysis</a>
+<a href="#ochiMarketTerminal"><span>06</span>Live Market</a>
+<a href="#charts"><span>07</span>Performance Charts</a>
+<a href="#advancedEquityAnalytics"><span>08</span>Equity &amp; Drawdown</a>
+<a href="#setupIntelligenceSection"><span>09</span>Setup Intelligence</a>
+<a href="#sessionTimeIntelligence"><span>10</span>Session &amp; Time</a>
+<a href="#reports"><span>11</span>Reports</a>
+<a href="#riskEngine"><span>12</span>Risk Engine</a>
+<a href="#intelligence"><span>13</span>Ochi Intelligence</a>
+<a href="#disciplineTraderScore"><span>14</span>Trader Score</a>
+<a href="#tradeManagementLab"><span>15</span>Trade Management</a>
+<a href="#ochiFullBackupSection"><span>16</span>Create Full Backup</a>
 </nav>
 <!-- =======================================================
      HERO
@@ -2961,6 +3031,7 @@ button:disabled{opacity:.58;cursor:wait;filter:saturate(.6)}
 <div class="card">
 <div class="card-label">Win Rate</div>
 <div class="card-value" id="winRate">0%</div>
+<div class="section-description" id="winRateBasis">Decided trades only · breakeven excluded</div>
 </div>
 <div class="card">
 <div class="card-label">Total P/L</div>
@@ -3120,6 +3191,8 @@ button:disabled{opacity:.58;cursor:wait;filter:saturate(.6)}
   <div class="ofi-feed-notice" id="ofiFeedNotice"><strong>Automatic calendar:</strong> fetching verified scheduled releases. Times are converted to East Africa Time (EAT). The calendar refreshes automatically while OchiTracker is open.</div>
   <div class="ofi-archive-note" id="ofiArchiveNotice"><strong>Rolling history:</strong> Historical events are retained on this device from the date this archive is enabled. Earlier events cannot be backfilled. Actual results are captured when the app refreshes around the release.</div>
   <div class="ofi-toolbar">
+    <label>Search release<input id="ofiEventSearch" type="search" placeholder="Search CPI, payrolls, central banks…" autocomplete="off"/></label>
+    <label class="ofi-priority-filter"><input id="ofiPriorityOnly" type="checkbox"/> Major releases only</label>
     <label>Currency / asset<select id="ofiCurrencyFilter"><option value="ALL">All covered markets</option><option>USD</option><option>EUR</option><option>GBP</option><option>JPY</option><option>AUD</option><option>NZD</option><option>CAD</option><option>CHF</option><option>XAU</option></select></label>
     <label>Impact<select id="ofiImpactFilter"><option value="ALL">High + medium</option><option value="High">High</option><option value="Medium">Medium</option></select></label>
     <label>News history / outlook<select id="ofiTimeFilter"><optgroup label="Upcoming releases"><option value="today">Today</option><option value="tomorrow">Tomorrow</option><option value="upcoming">Next 7 days</option><option value="next30">Next 30 days</option></optgroup><optgroup label="Historical releases"><option value="yesterday">Yesterday</option><option value="past7">Last 7 days</option><option value="past30">Last 30 days</option></optgroup><option value="all">All stored events</option></select></label>
@@ -3154,7 +3227,11 @@ button:disabled{opacity:.58;cursor:wait;filter:saturate(.6)}
       Next →
     </button>
 </div>
-<div class="calendar" id="calendar">
+<div class="calendar-month-summary" id="calendarMonthSummary" aria-live="polite"></div>
+<div class="calendar" id="calendar" aria-label="Monthly trading performance calendar">
+</div>
+<div class="calendar-day-detail" id="calendarDayDetail" aria-live="polite">
+  <div class="calendar-detail-empty">Select a day with recorded trades to inspect its journal entries.</div>
 </div>
 </section><section id="charts">
 <div class="section-heading">
@@ -3281,15 +3358,15 @@ button:disabled{opacity:.58;cursor:wait;filter:saturate(.6)}
 </div>
 <div class="field">
 <label>P/L ($)</label>
-<input id="profit" placeholder="e.g. 20" step="0.01" type="number"/>
+<input id="profit" min="0" placeholder="e.g. 20" step="0.01" type="number"/>
 </div>
 <div class="field">
 <label>Risk ($)</label>
-<input id="risk" placeholder="e.g. 10" step="0.01" type="number"/>
+<input id="risk" min="0" placeholder="e.g. 10" step="0.01" type="number"/>
 </div>
 <div class="field">
 <label>R Multiple</label>
-<input id="rMultiple" placeholder="e.g. 2" step="0.01" type="number"/>
+<input id="rMultiple" min="0" placeholder="e.g. 2" step="0.01" type="number"/>
 </div>
 </div>
 </div>
@@ -3941,6 +4018,23 @@ button:disabled{opacity:.58;cursor:wait;filter:saturate(.6)}
 </div>
 <div aria-live="polite" class="trade-history-status" id="tradeHistoryStatus">Historical records: loading…</div>
 <div class="historical-trades-content" hidden="" id="historicalTradesContent">
+<div class="historical-filter-grid" aria-label="Historical trade filters">
+  <label>Search instrument<input id="historySearch" type="search" placeholder="Search pair / instrument"/></label>
+  <label>Result<select id="historyResultFilter"><option value="ALL">All results</option><option value="WIN">Wins</option><option value="LOSS">Losses</option><option value="BE">Breakeven</option></select></label>
+  <label>Direction<select id="historyDirectionFilter"><option value="ALL">All directions</option><option value="BUY">Buy</option><option value="SELL">Sell</option></select></label>
+  <label>From date<input id="historyFromDate" type="date"/></label>
+  <label>To date<input id="historyToDate" type="date"/></label>
+  <label>Sort by<select id="historySort"><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="profit-high">Highest P/L</option><option value="profit-low">Lowest P/L</option></select></label>
+  <button id="historyClearFilters" type="button" class="secondary">Clear filters</button>
+</div>
+<div class="historical-pagination">
+  <span id="historyResultCount" aria-live="polite">No results yet</span>
+  <div class="historical-pagination-actions">
+    <button id="historyPrevPage" type="button" class="secondary" disabled>Previous</button>
+    <span id="historyPageStatus">Page 1 of 1</span>
+    <button id="historyNextPage" type="button" class="secondary" disabled>Next</button>
+  </div>
+</div>
 <div class="historical-trades-scroll">
 <table class="historical-trades-table">
 <thead>
@@ -5150,6 +5244,19 @@ document
 
     e.preventDefault();
 
+    /* Reject malformed numeric input before creating or mutating a record.
+       The form accepts positive magnitudes; outcome determines the sign. */
+    const numericFields=["profit","risk","rMultiple","entryPrice","stopLoss","takeProfit","exitPrice","positionSize"];
+    for(const fieldId of numericFields){
+      const field=document.getElementById(fieldId);
+      const raw=field.value.trim();
+      if(raw!=="" && (!Number.isFinite(Number(raw)) || Number(raw)<0)){
+        field.focus();
+        alert("Please enter a valid non-negative number for "+fieldId+". No trade has been saved.");
+        return;
+      }
+    }
+
     const result =
       document.getElementById("result").value;
 
@@ -5341,13 +5448,17 @@ function getStats(){
       ? totalR/total
       : 0;
 
+  /* Win rate is calculated on decided trades only; breakeven trades
+     remain visible in the total and are excluded from the denominator. */
+  const decided=wins+losses;
   const winRate=
-    total
-      ? wins/total*100
+    decided
+      ? wins/decided*100
       : 0;
 
   return {
     total,
+    decided,
     wins,
     losses,
     be,
@@ -5375,7 +5486,14 @@ function getStreakData(){
   let w=0;
   let l=0;
 
-  for(const t of trades){
+  /* Streaks must follow trade chronology, not the order in which
+     records happened to be imported or entered into the local array. */
+  const chronological=[...trades].sort((a,b)=>
+    String(a.date||"").localeCompare(String(b.date||"")) ||
+    safeNumber(a.id)-safeNumber(b.id)
+  );
+
+  for(const t of chronological){
 
     if(t.result==="WIN"){
 
@@ -7737,202 +7855,113 @@ function resetReportHistory(){
    CALENDAR
 ========================================================= */
 
+let selectedCalendarDate="";
+
 function changeCalendarMonth(amount){
-
-  calendarDate.setMonth(
-    calendarDate.getMonth()+amount
-  );
-
+  const step=Number(amount);
+  if(!Number.isInteger(step)||Math.abs(step)>120)return;
+  calendarDate.setDate(1);
+  calendarDate.setMonth(calendarDate.getMonth()+step);
+  selectedCalendarDate="";
   renderCalendar();
-
 }
 
+function calendarDateIsValid(value){
+  if(!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(String(value||"")))return false;
+  const parts=String(value).split("-").map(Number);
+  const date=new Date(parts[0],parts[1]-1,parts[2]);
+  return date.getFullYear()===parts[0]&&date.getMonth()===parts[1]-1&&date.getDate()===parts[2];
+}
+
+function renderCalendarMonthSummary(monthTrades,year,month){
+  const target=document.getElementById("calendarMonthSummary");
+  if(!target)return;
+  const pnl=monthTrades.reduce((sum,t)=>sum+safeNumber(t.profit),0);
+  const wins=monthTrades.filter(t=>String(t.result||"").toUpperCase()==="WIN").length;
+  const losses=monthTrades.filter(t=>String(t.result||"").toUpperCase()==="LOSS").length;
+  const decided=wins+losses;
+  const rate=decided?wins/decided*100:0;
+  const activeDays=new Set(monthTrades.map(t=>t.date)).size;
+  target.innerHTML=
+    '<div class="calendar-summary-card"><div class="calendar-summary-label">Monthly net P/L</div><div class="calendar-summary-value '+(pnl>0?"positive":pnl<0?"negative":"")+'">'+money(pnl)+'</div><div class="calendar-summary-note">'+monthTrades.length+' recorded trades</div></div>'+
+    '<div class="calendar-summary-card"><div class="calendar-summary-label">Decided-trade win rate</div><div class="calendar-summary-value">'+rate.toFixed(1)+'%</div><div class="calendar-summary-note">'+wins+' wins · '+losses+' losses · breakeven excluded</div></div>'+
+    '<div class="calendar-summary-card"><div class="calendar-summary-label">Active trading days</div><div class="calendar-summary-value">'+activeDays+'</div><div class="calendar-summary-note">'+new Date(year,month,1).toLocaleString("default",{month:"long",year:"numeric"})+'</div></div>';
+}
+
+function renderCalendarDayDetail(dateKey,dayTrades){
+  const target=document.getElementById("calendarDayDetail");
+  if(!target)return;
+  if(!dateKey||!dayTrades.length){
+    target.innerHTML='<div class="calendar-detail-empty">Select a day with recorded trades to inspect its journal entries.</div>';
+    return;
+  }
+  const total=dayTrades.reduce((sum,t)=>sum+safeNumber(t.profit),0);
+  const rows=dayTrades.map(t=>{
+    const result=String(t.result||"BE").toUpperCase();
+    const side=String(t.direction||"BUY").toUpperCase();
+    return '<div class="calendar-detail-row"><div class="calendar-detail-main"><strong>'+escapeHTML(t.pair||"Instrument not recorded")+' · '+escapeHTML(side)+'</strong><span>'+escapeHTML(result)+' · '+escapeHTML(t.session||"Session not recorded")+' · '+escapeHTML(t.entryTime||"Time not recorded")+'</span></div><div class="calendar-detail-side '+(safeNumber(t.profit)>0?"positive":safeNumber(t.profit)<0?"negative":"")+'">'+money(safeNumber(t.profit))+'<button type="button" class="secondary" data-calendar-review="'+escapeHTML(String(t.id))+'">Review trade</button></div></div>';
+  }).join("");
+  target.innerHTML='<h3>'+escapeHTML(dateKey)+' · '+dayTrades.length+' trade'+(dayTrades.length===1?"":"s")+' · '+money(total)+'</h3><div class="calendar-detail-list">'+rows+'</div>';
+  target.querySelectorAll("[data-calendar-review]").forEach(button=>{
+    button.addEventListener("click",()=>showTradeReview(button.getAttribute("data-calendar-review")));
+  });
+}
 
 function renderCalendar(){
+  const year=calendarDate.getFullYear();
+  const month=calendarDate.getMonth();
+  const monthName=calendarDate.toLocaleString("default",{month:"long"});
+  const title=document.getElementById("calendarTitle");
+  const calendar=document.getElementById("calendar");
+  if(!title||!calendar)return;
+  title.textContent=monthName+" "+year;
 
-  const year=
-    calendarDate.getFullYear();
-
-  const month=
-    calendarDate.getMonth();
-
-  const monthName=
-    calendarDate.toLocaleString(
-      "default",
-      {
-        month:"long"
-      }
-    );
-
-  document.getElementById(
-    "calendarTitle"
-  ).textContent=
-    `${monthName} ${year}`;
-
-  const firstDay=
-    new Date(
-      year,
-      month,
-      1
-    ).getDay();
-
-  const daysInMonth=
-    new Date(
-      year,
-      month+1,
-      0
-    ).getDate();
+  const monthTrades=(Array.isArray(trades)?trades:[]).filter(t=>{
+    if(!calendarDateIsValid(t.date))return false;
+    const parts=t.date.split("-").map(Number);
+    return parts[0]===year&&parts[1]===month+1;
+  });
+  renderCalendarMonthSummary(monthTrades,year,month);
 
   const dayMap={};
-
-  trades.forEach(t=>{
-
-    const d=
-      new Date(
-        `${t.date}T00:00:00`
-      );
-
-    if(
-      d.getFullYear()===year &&
-      d.getMonth()===month
-    ){
-
-      if(!dayMap[t.date]){
-
-        dayMap[t.date]={
-          profit:0,
-          trades:0
-        };
-
-      }
-
-      dayMap[t.date].profit+=
-        safeNumber(t.profit);
-
-      dayMap[t.date].trades++;
-
-    }
-
+  monthTrades.forEach(t=>{
+    if(!dayMap[t.date])dayMap[t.date]=[];
+    dayMap[t.date].push(t);
   });
 
+  const firstDay=new Date(year,month,1).getDay();
+  const daysInMonth=new Date(year,month+1,0).getDate();
   let html="";
-
-  [
-    "Sun",
-    "Mon",
-    "Tue",
-    "Wed",
-    "Thu",
-    "Fri",
-    "Sat"
-  ].forEach(d=>{
-
-    html+=`
-
-      <div class="calendar-day-name">
-        ${d}
-      </div>
-
-    `;
-
+  ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].forEach(day=>{
+    html+='<div class="calendar-day-name">'+day+'</div>';
   });
+  for(let i=0;i<firstDay;i++)html+='<div class="calendar-cell empty" aria-hidden="true"></div>';
 
-  for(
-    let i=0;
-    i<firstDay;
-    i++
-  ){
-
-    html+=`
-      <div class="calendar-cell empty"></div>
-    `;
-
-  }
-
-  for(
-    let day=1;
-    day<=daysInMonth;
-    day++
-  ){
-
-    const key=
-      `${year}-${
-        String(month+1)
-          .padStart(2,"0")
-      }-${
-        String(day)
-          .padStart(2,"0")
-      }`;
-
-    const data=
-      dayMap[key];
-
-    let cls="";
-
-    if(data){
-
-      if(data.profit>0)
-        cls="good";
-
-      else if(data.profit<0)
-        cls="bad";
-
-      else
-        cls="flat";
-
+  for(let day=1;day<=daysInMonth;day++){
+    const key=year+"-"+String(month+1).padStart(2,"0")+"-"+String(day).padStart(2,"0");
+    const dayTrades=dayMap[key]||[];
+    const pnl=dayTrades.reduce((sum,t)=>sum+safeNumber(t.profit),0);
+    const cls=dayTrades.length?(pnl>0?"good":pnl<0?"bad":"flat"):"";
+    const selected=selectedCalendarDate===key;
+    if(dayTrades.length){
+      html+='<div class="calendar-cell '+cls+(selected?" selected":"")+' has-trades"><button type="button" class="calendar-day-button" data-calendar-date="'+key+'" aria-pressed="'+String(selected)+'" aria-label="'+key+', '+dayTrades.length+' trades, net '+money(pnl)+'"><div class="calendar-date">'+day+'</div><div class="calendar-pnl '+(pnl>0?"positive":pnl<0?"negative":"")+'">'+money(pnl)+'</div><div class="calendar-trades">'+dayTrades.length+' trade'+(dayTrades.length===1?"":"s")+'</div></button></div>';
+    }else{
+      html+='<div class="calendar-cell"><div class="calendar-date">'+day+'</div></div>';
     }
-
-    html+=`
-
-      <div class="calendar-cell ${cls}">
-
-        <div class="calendar-date">
-          ${day}
-        </div>
-
-        ${
-          data
-          ?`
-
-            <div class="calendar-pnl ${
-              data.profit>0
-                ?"positive"
-                :data.profit<0
-                  ?"negative"
-                  :""
-            }">
-
-              ${money(data.profit)}
-
-            </div>
-
-            <div class="calendar-trades">
-
-              ${data.trades}
-              trade${
-                data.trades===1
-                  ?""
-                  :"s"
-              }
-
-            </div>
-
-          `
-          :""
-        }
-
-      </div>
-
-    `;
-
   }
-
-  document.getElementById(
-    "calendar"
-  ).innerHTML=html;
-
+  calendar.innerHTML=html;
+  calendar.querySelectorAll("[data-calendar-date]").forEach(button=>{
+    button.addEventListener("click",()=>{
+      selectedCalendarDate=button.getAttribute("data-calendar-date")||"";
+      renderCalendar();
+      const selectedTrades=dayMap[selectedCalendarDate]||[];
+      renderCalendarDayDetail(selectedCalendarDate,selectedTrades);
+    });
+  });
+  const selectedTrades=selectedCalendarDate?dayMap[selectedCalendarDate]||[]:[];
+  if(selectedCalendarDate&&!selectedTrades.length)selectedCalendarDate="";
+  renderCalendarDayDetail(selectedCalendarDate,selectedTrades);
 }
-
 
 /* =========================================================
    CANVAS
@@ -8588,163 +8617,120 @@ function toggleHistoricalTrades(){
   }
 }
 
-function renderTradeHistory(){
+let historicalDataPage=1;
+const HISTORICAL_PAGE_SIZE=25;
+let historicalFiltersBound=false;
 
-  const body=document.getElementById("tradeTableBody");
-
-  if(!body){
-    return;
-  }
-
-  const safeTrades=
-    Array.isArray(trades)
-      ? trades
-      : [];
-
-  if(!safeTrades.length){
-
-    body.innerHTML=`
-      <tr>
-        <td
-          colspan="12"
-          class="muted"
-          style="text-align:center;padding:25px">
-          No trades recorded yet.
-        </td>
-      </tr>
-    `;
-
-    updateTradeHistoryStatus(0);
-    return;
-  }
-
-  const ordered=[...safeTrades].sort((a,b)=>{
-
-    const dateCompare=
-      String(b.date || "")
-        .localeCompare(
-          String(a.date || "")
-        );
-
-    if(dateCompare!==0){
-      return dateCompare;
-    }
-
-    return safeNumber(b.id)-safeNumber(a.id);
-
+function getFilteredHistoricalTrades(source){
+  const query=(document.getElementById("historySearch")?.value||"").trim().toLowerCase();
+  const result=document.getElementById("historyResultFilter")?.value||"ALL";
+  const direction=document.getElementById("historyDirectionFilter")?.value||"ALL";
+  const from=document.getElementById("historyFromDate")?.value||"";
+  const to=document.getElementById("historyToDate")?.value||"";
+  const sort=document.getElementById("historySort")?.value||"newest";
+  const filtered=source.filter(t=>{
+    const pair=String(t.pair||"").toLowerCase();
+    const outcome=String(t.result||"BE").toUpperCase();
+    const side=String(t.direction||"BUY").toUpperCase();
+    const date=String(t.date||"");
+    return (!query||pair.includes(query)) &&
+      (result==="ALL"||outcome===result) &&
+      (direction==="ALL"||side===direction) &&
+      (!from||date>=from) &&
+      (!to||date<=to);
   });
-
-  body.innerHTML=ordered.map(t=>{
-
-    const result=
-      String(t.result || "BE").toUpperCase();
-
-    const resultClass=
-      result==="WIN"
-        ? "result-win"
-        : result==="LOSS"
-          ? "result-loss"
-          : "result-be";
-
-    const direction=
-      String(t.direction || "BUY").toUpperCase();
-
-    const directionClass=
-      direction==="BUY"
-        ? "direction-buy"
-        : "direction-sell";
-
-    const profit=safeNumber(t.profit);
-    const r=safeNumber(t.rMultiple);
-    const risk=safeNumber(t.risk);
-
-    return `
-      <tr>
-        <td>${escapeHTML(t.date || "Not recorded")}</td>
-
-        <td>
-          <strong>
-            ${escapeHTML(t.pair || "Not recorded")}
-          </strong>
-        </td>
-
-        <td>
-          <span class="direction-badge ${directionClass}">
-            ${escapeHTML(direction)}
-          </span>
-        </td>
-
-        <td>${escapeHTML(t.session || "Not recorded")}</td>
-
-        <td>${escapeHTML(t.entryModel || "Not recorded")}</td>
-
-        <td>
-          <span class="result-badge ${resultClass}">
-            ${escapeHTML(result)}
-          </span>
-        </td>
-
-        <td class="${
-          profit>0
-            ? "positive"
-            : profit<0
-              ? "negative"
-              : ""
-        }">
-          ${money(profit)}
-        </td>
-
-        <td>${r.toFixed(2)}R</td>
-
-        <td>${money(risk)}</td>
-
-        <td>
-          <button
-            class="trade-view-btn"
-            type="button"
-            data-trade-view="${escapeHTML(String(t.id))}">
-            View
-          </button>
-        </td>
-
-        <td>
-          <button
-            class="trade-manage-btn"
-            type="button"
-            data-trade-manage="${escapeHTML(String(t.id))}">
-            ${t.managementStatus === "Reviewed" ? "Edit" : "Manage"}
-          </button>
-        </td>
-
-        <td>
-          <button
-            class="danger"
-            type="button"
-            style="padding:6px 9px;font-size:10px;width:auto"
-            onclick='deleteTrade(${JSON.stringify(t.id)})'>
-            Delete
-          </button>
-        </td>
-      </tr>
-    `;
-  }).join("");
-
-  body.querySelectorAll("[data-trade-view]").forEach(btn=>{
-    btn.addEventListener("click",()=>{
-      showTradeReview(btn.getAttribute("data-trade-view"));
-    });
+  filtered.sort((a,b)=>{
+    if(sort==="profit-high")return safeNumber(b.profit)-safeNumber(a.profit);
+    if(sort==="profit-low")return safeNumber(a.profit)-safeNumber(b.profit);
+    const byDate=String(b.date||"").localeCompare(String(a.date||""));
+    const byId=safeNumber(b.id)-safeNumber(a.id);
+    return sort==="oldest" ? -byDate||-byId : byDate||byId;
   });
-
-  body.querySelectorAll("[data-trade-manage]").forEach(btn=>{
-    btn.addEventListener("click",()=>{
-      openTradeManagement(btn.getAttribute("data-trade-manage"));
-    });
-  });
-
-  updateTradeHistoryStatus(ordered.length);
-  renderTradeManagementSummary();
+  return filtered;
 }
 
+function updateHistoricalPagination(total,pageCount,start,end){
+  const count=document.getElementById("historyResultCount");
+  const page=document.getElementById("historyPageStatus");
+  const previous=document.getElementById("historyPrevPage");
+  const next=document.getElementById("historyNextPage");
+  if(count)count.textContent=total ? "Showing "+start+"–"+end+" of "+total+" matching trades" : "No trades match the selected filters";
+  if(page)page.textContent="Page "+historicalDataPage+" of "+pageCount;
+  if(previous)previous.disabled=historicalDataPage<=1;
+  if(next)next.disabled=historicalDataPage>=pageCount;
+}
+
+function bindHistoricalFilters(){
+  if(historicalFiltersBound)return;
+  const rerender=()=>{historicalDataPage=1;renderTradeHistory();};
+  ["historySearch","historyResultFilter","historyDirectionFilter","historyFromDate","historyToDate","historySort"].forEach(id=>{
+    const field=document.getElementById(id);
+    if(!field)return;
+    field.addEventListener(field.tagName==="INPUT"?"input":"change",rerender);
+  });
+  document.getElementById("historyClearFilters")?.addEventListener("click",()=>{
+    ["historySearch","historyFromDate","historyToDate"].forEach(id=>{const el=document.getElementById(id);if(el)el.value="";});
+    ["historyResultFilter","historyDirectionFilter"].forEach(id=>{const el=document.getElementById(id);if(el)el.value="ALL";});
+    const sort=document.getElementById("historySort");if(sort)sort.value="newest";
+    historicalDataPage=1;renderTradeHistory();
+  });
+  document.getElementById("historyPrevPage")?.addEventListener("click",()=>{
+    if(historicalDataPage>1){historicalDataPage--;renderTradeHistory();}
+  });
+  document.getElementById("historyNextPage")?.addEventListener("click",()=>{
+    const total=getFilteredHistoricalTrades(Array.isArray(trades)?trades:[]).length;
+    const pages=Math.max(1,Math.ceil(total/HISTORICAL_PAGE_SIZE));
+    if(historicalDataPage<pages){historicalDataPage++;renderTradeHistory();}
+  });
+  historicalFiltersBound=true;
+}
+
+function renderTradeHistory(){
+  const body=document.getElementById("tradeTableBody");
+  if(!body)return;
+  bindHistoricalFilters();
+  const safeTrades=Array.isArray(trades)?trades:[];
+  const filtered=getFilteredHistoricalTrades(safeTrades);
+  const pageCount=Math.max(1,Math.ceil(filtered.length/HISTORICAL_PAGE_SIZE));
+  historicalDataPage=Math.min(Math.max(1,historicalDataPage),pageCount);
+  const start=filtered.length?(historicalDataPage-1)*HISTORICAL_PAGE_SIZE:0;
+  const pageTrades=filtered.slice(start,start+HISTORICAL_PAGE_SIZE);
+  updateHistoricalPagination(filtered.length,pageCount,filtered.length?start+1:0,Math.min(start+HISTORICAL_PAGE_SIZE,filtered.length));
+  const status=document.getElementById("tradeHistoryStatus");
+  if(status){
+    status.textContent=filtered.length
+      ? "Showing "+(start+1)+"–"+Math.min(start+HISTORICAL_PAGE_SIZE,filtered.length)+" of "+filtered.length+" matching trades · "+safeTrades.length+" total in journal."
+      : safeTrades.length?"No trades match the selected filters.":"Trade History: no trades recorded.";
+  }
+  if(!pageTrades.length){
+    body.innerHTML='<tr><td colspan="12" class="muted" style="text-align:center;padding:25px">'+(safeTrades.length?"No trades match these filters.":"No trades recorded yet.")+'</td></tr>';
+    return;
+  }
+  body.innerHTML=pageTrades.map(t=>{
+    const result=String(t.result||"BE").toUpperCase();
+    const resultClass=result==="WIN"?"result-win":result==="LOSS"?"result-loss":"result-be";
+    const direction=String(t.direction||"BUY").toUpperCase();
+    const directionClass=direction==="BUY"?"direction-buy":"direction-sell";
+    const profit=safeNumber(t.profit),r=safeNumber(t.rMultiple),risk=safeNumber(t.risk);
+    return '<tr>'+
+      '<td>'+escapeHTML(t.date||"Not recorded")+'</td>'+
+      '<td><strong>'+escapeHTML(t.pair||"Not recorded")+'</strong></td>'+
+      '<td><span class="direction-badge '+directionClass+'">'+escapeHTML(direction)+'</span></td>'+
+      '<td>'+escapeHTML(t.session||"Not recorded")+'</td>'+
+      '<td>'+escapeHTML(t.entryModel||"Not recorded")+'</td>'+
+      '<td><span class="result-badge '+resultClass+'">'+escapeHTML(result)+'</span></td>'+
+      '<td class="'+(profit>0?"positive":profit<0?"negative":"")+'">'+money(profit)+'</td>'+
+      '<td>'+r.toFixed(2)+'R</td>'+
+      '<td>'+money(risk)+'</td>'+
+      '<td><button class="trade-view-btn" type="button" data-trade-view="'+escapeHTML(String(t.id))+'">View</button></td>'+
+      '<td><button class="trade-manage-btn" type="button" data-trade-manage="'+escapeHTML(String(t.id))+'">'+(t.managementStatus==="Reviewed"?"Edit":"Manage")+'</button></td>'+
+      '<td><button class="danger" type="button" style="padding:6px 9px;font-size:10px;width:auto" onclick=\'deleteTrade('+JSON.stringify(t.id)+')\'>Delete</button></td>'+
+      '</tr>';
+  }).join("");
+  body.querySelectorAll("[data-trade-view]").forEach(btn=>btn.addEventListener("click",()=>showTradeReview(btn.getAttribute("data-trade-view"))));
+  body.querySelectorAll("[data-trade-manage]").forEach(btn=>btn.addEventListener("click",()=>openTradeManagement(btn.getAttribute("data-trade-manage"))));
+  renderTradeManagementSummary();
+}
 
 function showTradeReview(tradeId){
 
@@ -12770,7 +12756,10 @@ footer{border-top-color:var(--ot-gold-line)!important;color:#788aa5!important}
 
 <style id="ofi-fundamental-styles">
 #ofiFundamentalCalendar{padding:18px;border:1px solid rgba(91,145,220,.23);border-radius:14px;background:linear-gradient(145deg,rgba(13,27,46,.98),rgba(7,14,26,.98));margin:16px auto;max-width:1500px}
-.ofi-dashboard-alert{margin-top:16px;padding:16px;border:1px solid rgba(83,145,224,.24);border-radius:13px;background:linear-gradient(120deg,rgba(18,37,61,.88),rgba(8,18,32,.96))}.ofi-panel-head,.ofi-list-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}.ofi-panel-head h3{margin:3px 0 5px;color:#edf4ff;font-size:16px}.ofi-panel-head p{margin:0;color:#91a4bf;font-size:12px}.ofi-panel-head a{color:#8fc4ff;text-decoration:none;font-size:12px;font-weight:700;white-space:nowrap}.ofi-kicker{font-size:9px;letter-spacing:1.5px;color:#d6b36d;font-weight:900}.ofi-alert-list{display:grid;gap:7px;margin-top:13px}.ofi-alert-row,.ofi-event-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 12px;border:1px solid rgba(127,157,196,.14);border-radius:9px;background:rgba(6,14,25,.58);color:#e8f0fc;text-align:left;width:100%;cursor:pointer}.ofi-alert-row:hover,.ofi-event-row:hover{border-color:rgba(95,161,255,.48);background:rgba(35,75,122,.18)}.ofi-event-main{min-width:0;display:grid;gap:4px}.ofi-event-title{font-size:12px;font-weight:800}.ofi-event-meta{font-size:10px;color:#91a5c1}.ofi-event-right{text-align:right;display:grid;gap:4px;flex-shrink:0}.ofi-impact{font-size:9px;font-weight:900;letter-spacing:.5px;text-transform:uppercase}.ofi-impact.high{color:#ff9b9b}.ofi-impact.medium{color:#e8c77e}.ofi-impact.low{color:#87c9a4}.ofi-currency-chip{display:inline-flex;padding:3px 6px;border-radius:5px;background:rgba(77,139,224,.14);color:#a9d0ff;font-size:9px;font-weight:900;width:max-content}.ofi-status{padding:6px 9px;border:1px solid rgba(215,181,109,.25);border-radius:20px;color:#d6b56f;font-size:9px;font-weight:900;letter-spacing:.7px}.ofi-status.live{color:#8be0ad;border-color:rgba(93,207,142,.35)}.ofi-status.error{color:#ffaaaa;border-color:rgba(255,120,120,.35)}.ofi-feed-notice{margin:12px 0;padding:12px 14px;border:1px solid rgba(83,145,224,.27);border-radius:9px;background:rgba(34,79,124,.12);color:#c0d4ed;font-size:11px;line-height:1.6}.ofi-feed-notice strong{color:#f0d79e}.ofi-feed-notice.error{border-color:rgba(255,120,120,.3);background:rgba(123,36,36,.12)}.ofi-toolbar{display:flex;align-items:end;gap:10px;flex-wrap:wrap;margin:14px 0}.ofi-toolbar label{display:grid;gap:5px;color:#9eb0c9;font-size:10px;font-weight:700;flex:1;min-width:135px}.ofi-toolbar select{width:100%;padding:10px;border:1px solid rgba(124,154,195,.25);border-radius:8px;background:#091525;color:#eaf2ff;font:inherit;font-size:12px;min-width:0}.ofi-toolbar button{padding:10px 14px;border:1px solid rgba(75,147,255,.4);border-radius:8px;background:linear-gradient(110deg,#245fc2,#247caa);color:white;font-size:11px;font-weight:800;cursor:pointer}.ofi-calendar-layout{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(260px,.8fr);gap:12px}.ofi-events-panel,.ofi-detail-panel{min-width:0;padding:13px;border:1px solid rgba(126,156,196,.17);border-radius:10px;background:rgba(5,13,24,.58)}.ofi-list-heading{margin-bottom:10px;color:#e8f0fc;font-size:12px}.ofi-list-heading span{color:#8da2bf;font-size:10px}.ofi-events-list{display:grid;gap:7px}.ofi-empty{padding:15px;border:1px dashed rgba(129,157,194,.23);border-radius:8px;color:#91a5c0;font-size:11px;line-height:1.5}.ofi-detail-placeholder{min-height:180px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;color:#9aacc5}.ofi-detail-placeholder strong{color:#e7effc;font-size:13px;margin-top:9px}.ofi-detail-placeholder p{max-width:260px;font-size:11px;line-height:1.6}.ofi-detail-icon{font-size:30px;color:#d6b56f}.ofi-detail-panel h3{margin:5px 0 10px;color:#edf4ff;font-size:15px}.ofi-detail-panel p{font-size:11px;color:#a7b8cf;line-height:1.65}.ofi-detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:12px 0}.ofi-detail-stat{padding:9px;border-radius:7px;background:rgba(70,106,153,.13)}.ofi-detail-stat small{display:block;color:#8ea2bf;font-size:9px}.ofi-detail-stat strong{display:block;margin-top:4px;color:#e9f2ff;font-size:12px;overflow-wrap:anywhere}.ofi-analysis{padding:11px 12px;margin:10px 0;border:1px solid rgba(93,150,226,.22);border-radius:8px;background:rgba(31,69,111,.15)}.ofi-analysis strong{color:#d7e7fb}.ofi-analysis p{margin:5px 0 0}.ofi-method-note{margin-top:12px;padding:11px 12px;border-radius:8px;background:rgba(54,87,130,.12);color:#94a8c4;font-size:10px;line-height:1.7}.ofi-method-note strong{color:#c4d4e9}.ofi-method-note,.ofi-feed-notice{overflow-wrap:anywhere}.ofi-archive-note{margin:10px 0;padding:10px 12px;border:1px solid rgba(214,181,109,.22);border-radius:8px;background:rgba(214,181,109,.07);color:#c5b58f;font-size:10px;line-height:1.6}.ofi-archive-note strong{color:#f0d79e}
+.ofi-dashboard-alert{margin-top:16px;padding:16px;border:1px solid rgba(83,145,224,.24);border-radius:13px;background:linear-gradient(120deg,rgba(18,37,61,.88),rgba(8,18,32,.96))}.ofi-panel-head,.ofi-list-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}.ofi-panel-head h3{margin:3px 0 5px;color:#edf4ff;font-size:16px}.ofi-panel-head p{margin:0;color:#91a4bf;font-size:12px}.ofi-panel-head a{color:#8fc4ff;text-decoration:none;font-size:12px;font-weight:700;white-space:nowrap}.ofi-kicker{font-size:9px;letter-spacing:1.5px;color:#d6b36d;font-weight:900}.ofi-alert-list{display:grid;gap:7px;margin-top:13px}.ofi-alert-row,.ofi-event-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 12px;border:1px solid rgba(127,157,196,.14);border-radius:9px;background:rgba(6,14,25,.58);color:#e8f0fc;text-align:left;width:100%;cursor:pointer}.ofi-alert-row:hover,.ofi-event-row:hover{border-color:rgba(95,161,255,.48);background:rgba(35,75,122,.18)}.ofi-event-main{min-width:0;display:grid;gap:4px}.ofi-event-title{font-size:12px;font-weight:800}.ofi-event-meta{font-size:10px;color:#91a5c1}.ofi-event-right{text-align:right;display:grid;gap:4px;flex-shrink:0}.ofi-impact{font-size:9px;font-weight:900;letter-spacing:.5px;text-transform:uppercase}.ofi-impact.high{color:#ff9b9b}.ofi-impact.medium{color:#e8c77e}.ofi-impact.low{color:#87c9a4}.ofi-currency-chip{display:inline-flex;padding:3px 6px;border-radius:5px;background:rgba(77,139,224,.14);color:#a9d0ff;font-size:9px;font-weight:900;width:max-content}.ofi-status{padding:6px 9px;border:1px solid rgba(215,181,109,.25);border-radius:20px;color:#d6b56f;font-size:9px;font-weight:900;letter-spacing:.7px}.ofi-status.live{color:#8be0ad;border-color:rgba(93,207,142,.35)}.ofi-status.error{color:#ffaaaa;border-color:rgba(255,120,120,.35)}.ofi-feed-notice{margin:12px 0;padding:12px 14px;border:1px solid rgba(83,145,224,.27);border-radius:9px;background:rgba(34,79,124,.12);color:#c0d4ed;font-size:11px;line-height:1.6}.ofi-feed-notice strong{color:#f0d79e}.ofi-feed-notice.error{border-color:rgba(255,120,120,.3);background:rgba(123,36,36,.12)}.ofi-toolbar label input[type="search"]{width:100%;min-height:40px;padding:9px 11px;border:1px solid rgba(91,128,163,.42);border-radius:9px;background:#091827;color:#edf4fc;font:inherit}
+.ofi-toolbar .ofi-priority-filter{display:flex;align-items:center;gap:8px;min-height:40px;padding:8px 10px;border:1px solid rgba(91,128,163,.32);border-radius:9px;color:#c5d4e3}
+.ofi-toolbar .ofi-priority-filter input{width:16px;height:16px;accent-color:#d9b56d}
+.ofi-toolbar{display:flex;align-items:end;gap:10px;flex-wrap:wrap;margin:14px 0}.ofi-toolbar label{display:grid;gap:5px;color:#9eb0c9;font-size:10px;font-weight:700;flex:1;min-width:135px}.ofi-toolbar select{width:100%;padding:10px;border:1px solid rgba(124,154,195,.25);border-radius:8px;background:#091525;color:#eaf2ff;font:inherit;font-size:12px;min-width:0}.ofi-toolbar button{padding:10px 14px;border:1px solid rgba(75,147,255,.4);border-radius:8px;background:linear-gradient(110deg,#245fc2,#247caa);color:white;font-size:11px;font-weight:800;cursor:pointer}.ofi-calendar-layout{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(260px,.8fr);gap:12px}.ofi-events-panel,.ofi-detail-panel{min-width:0;padding:13px;border:1px solid rgba(126,156,196,.17);border-radius:10px;background:rgba(5,13,24,.58)}.ofi-list-heading{margin-bottom:10px;color:#e8f0fc;font-size:12px}.ofi-list-heading span{color:#8da2bf;font-size:10px}.ofi-events-list{display:grid;gap:7px}.ofi-empty{padding:15px;border:1px dashed rgba(129,157,194,.23);border-radius:8px;color:#91a5c0;font-size:11px;line-height:1.5}.ofi-detail-placeholder{min-height:180px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;color:#9aacc5}.ofi-detail-placeholder strong{color:#e7effc;font-size:13px;margin-top:9px}.ofi-detail-placeholder p{max-width:260px;font-size:11px;line-height:1.6}.ofi-detail-icon{font-size:30px;color:#d6b56f}.ofi-detail-panel h3{margin:5px 0 10px;color:#edf4ff;font-size:15px}.ofi-detail-panel p{font-size:11px;color:#a7b8cf;line-height:1.65}.ofi-detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:12px 0}.ofi-detail-stat{padding:9px;border-radius:7px;background:rgba(70,106,153,.13)}.ofi-detail-stat small{display:block;color:#8ea2bf;font-size:9px}.ofi-detail-stat strong{display:block;margin-top:4px;color:#e9f2ff;font-size:12px;overflow-wrap:anywhere}.ofi-analysis{padding:11px 12px;margin:10px 0;border:1px solid rgba(93,150,226,.22);border-radius:8px;background:rgba(31,69,111,.15)}.ofi-analysis strong{color:#d7e7fb}.ofi-analysis p{margin:5px 0 0}.ofi-method-note{margin-top:12px;padding:11px 12px;border-radius:8px;background:rgba(54,87,130,.12);color:#94a8c4;font-size:10px;line-height:1.7}.ofi-method-note strong{color:#c4d4e9}.ofi-method-note,.ofi-feed-notice{overflow-wrap:anywhere}.ofi-archive-note{margin:10px 0;padding:10px 12px;border:1px solid rgba(214,181,109,.22);border-radius:8px;background:rgba(214,181,109,.07);color:#c5b58f;font-size:10px;line-height:1.6}.ofi-archive-note strong{color:#f0d79e}
 @media(max-width:720px){.ofi-calendar-layout{grid-template-columns:1fr}.ofi-panel-head{align-items:flex-start}.ofi-toolbar label{min-width:calc(50% - 10px)}.ofi-toolbar button{flex:1}.ofi-event-row,.ofi-alert-row{padding:10px}.ofi-dashboard-alert{padding:12px}}
 
 .ofi-pair-outlook{margin:12px 0;padding:12px;border:1px solid rgba(215,181,109,.24);border-radius:10px;background:linear-gradient(145deg,rgba(17,32,52,.88),rgba(5,13,24,.88))}.ofi-pair-outlook-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.ofi-pair-outlook-head strong{font-size:10px;letter-spacing:1px;color:#e8d5a8}.ofi-pair-outlook-head span{font-size:8px;font-weight:900;letter-spacing:.7px;color:#91a5c0;border:1px solid rgba(145,165,192,.25);border-radius:4px;padding:4px 6px}.ofi-pair-intro{font-size:10px!important;margin:6px 0 10px!important;color:#9fb1c9!important}.ofi-pair-current{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 9px;margin-bottom:8px;border-radius:7px;background:rgba(215,181,109,.08);border:1px solid rgba(215,181,109,.17)}.ofi-pair-current span{font-size:8px;color:#c9ae75;font-weight:900;letter-spacing:.7px}.ofi-pair-current strong{font-size:10px;color:#f0e2c1;text-align:right}.ofi-pair-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.ofi-pair-card{min-width:0;padding:9px;border:1px solid rgba(126,156,196,.17);border-radius:7px;background:rgba(5,13,24,.7)}.ofi-pair-name{font-size:11px;font-weight:900;color:#eaf1fc}.ofi-pair-state{font-size:10px;font-weight:950;letter-spacing:.5px;margin:5px 0}.ofi-pair-card.buy .ofi-pair-state{color:#70d8a1}.ofi-pair-card.sell .ofi-pair-state{color:#ff858e}.ofi-pair-card.neutral .ofi-pair-state,.ofi-pair-card.pending .ofi-pair-state{color:#e4c47f}.ofi-pair-card.muted .ofi-pair-state{color:#8da1ba}.ofi-pair-card small{display:block;font-size:8px;line-height:1.45;color:#8ea2bc}.ofi-scenario-strip{margin-top:8px;padding:9px;border:1px solid rgba(90,147,217,.2);border-radius:7px;background:rgba(40,78,121,.12);font-size:9px;line-height:1.7;color:#c5d4e8}.ofi-scenario-strip strong{color:#e6d4a8}.ofi-pair-footnote{margin-top:8px;font-size:8px;line-height:1.55;color:#8196b2}@media(max-width:420px){.ofi-pair-grid{grid-template-columns:1fr}.ofi-pair-current{align-items:flex-start;flex-direction:column}.ofi-pair-current strong{text-align:left}}
@@ -12892,6 +12881,11 @@ footer{border-top-color:var(--ot-gold-line)!important;color:#788aa5!important}
  function fmt(e){return eatFmt(dateOf(e));}
  function matches(e){
   const c=$('ofiCurrencyFilter')?.value||'ALL',i=$('ofiImpactFilter')?.value||'ALL',w=$('ofiTimeFilter')?.value||'today';
+  const query=String($('ofiEventSearch')?.value||'').trim().toLowerCase();
+  const priorityOnly=!!$('ofiPriorityOnly')?.checked;
+  const searchable=[e.name,e.currency,e.category,e.impact].join(' ').toLowerCase();
+  if(query&&!searchable.includes(query))return false;
+  if(priorityOnly&&!isPriorityEvent(e))return false;
   const d=eatParts(dateOf(e)),today=eatParts(new Date()),tomorrow=eatParts(new Date(now()+86400000));
   const dayOffset=(base,offset)=>{const x=new Date(base+'T12:00:00+03:00');x.setDate(x.getDate()+offset);return eatParts(x);};
   const yesterday=dayOffset(today,-1),sevenAgo=dayOffset(today,-6),thirtyAgo=dayOffset(today,-29),sevenAhead=dayOffset(today,6),thirtyAhead=dayOffset(today,29);
@@ -12930,7 +12924,7 @@ footer{border-top-color:var(--ot-gold-line)!important;color:#788aa5!important}
  function bindRows(){document.querySelectorAll('[data-ofi-id]').forEach(b=>{if(b.dataset.ofiBound==='1')return;b.dataset.ofiBound='1';b.addEventListener('click',()=>{const e=events.find(x=>x.id===b.dataset.ofiId);if(e){const panel=$('ofiNotificationPanel'),bell=$('ofiBellButton');if(panel)panel.hidden=true;if(bell)bell.setAttribute('aria-expanded','false');location.hash='#ofiFundamentalCalendar';detail(e);setTimeout(()=>{const target=$('ofiEventDetail');if(target)target.scrollIntoView({behavior:'smooth',block:'nearest'});},80);}});});}
  function render(){
   const items=events.filter(matches).sort((a,b)=>dateOf(a)-dateOf(b));
-  $('ofiEventCount').textContent=items.length+' event'+(items.length===1?'':'s');
+  $('ofiEventCount').textContent=items.length+' of '+events.length+' event'+(events.length===1?'':'s');
   $('ofiEventsList').innerHTML=items.length?items.map(e=>row(e)).join(''):'<div class="ofi-empty">No high- or medium-impact releases in this selected window. The calendar is connected; check another date or impact filter.</div>';
   const today=eatParts(new Date());
   const todayItems=events.filter(e=>eatParts(dateOf(e))===today).sort((a,b)=>dateOf(a)-dateOf(b));
@@ -12949,7 +12943,7 @@ footer{border-top-color:var(--ot-gold-line)!important;color:#788aa5!important}
  }
  function setStatus(text,kind){const b=$('ofiFeedStatus');b.textContent=text;b.className='ofi-status'+(kind?' '+kind:'');}
  async function refresh(){if(loading)return;loading=true;const btn=$('ofiRefreshButton');if(btn){btn.disabled=true;btn.textContent='↻ Updating…';}try{const url=API+'?currency='+encodeURIComponent(CURRENCIES)+'&impact=high,medium&days=30&format=json';const res=await fetch(url,{method:'GET',cache:'no-store',headers:{'Accept':'application/json'}});if(!res.ok)throw new Error('Calendar provider returned HTTP '+res.status);const body=await res.json();if(!body||!Array.isArray(body.events))throw new Error('Calendar response was not in the expected format');const downloaded=body.events.map(normalize).filter(e=>e.currency&&dateOf(e).toString()!=='Invalid Date');lastUpdated=new Date();saveArchive(downloaded);try{localStorage.setItem(CACHE,JSON.stringify({savedAt:lastUpdated.toISOString(),events:downloaded}));}catch(_){}setStatus('LIVE · AUTO-REFRESH','live');const pastCount=archive.filter(e=>dateOf(e).getTime()<now()).length;const archiveNote=$('ofiArchiveNotice');if(archiveNote)archiveNote.innerHTML=`<strong>Rolling history:</strong> ${pastCount} past event${pastCount===1?'':'s'} currently stored on this device. History builds from the date this feature is enabled; the provider does not supply a pre-existing 30-day history. Actuals can be missed if OchiTracker is offline for more than 6 hours after a release.`;$('ofiFeedNotice').className='ofi-feed-notice';$('ofiFeedNotice').innerHTML=`<strong>Live calendar connected.</strong> ${events.length} high- and medium-impact releases loaded. Last refreshed ${safe(new Intl.DateTimeFormat('en-KE',{timeZone:'Africa/Nairobi',hour:'2-digit',minute:'2-digit',hour12:false}).format(lastUpdated))} EAT. Automatic refresh runs every 15 minutes while this page is open. The rolling archive is stored only in this browser.`;render();}catch(err){console.error('OchiTracker fundamental calendar:',err);if(!events.length){try{const saved=JSON.parse(localStorage.getItem(ARCHIVE)||'null');if(saved&&Array.isArray(saved.events))archive=saved.events;const cached=JSON.parse(localStorage.getItem(CACHE)||'null');if(cached&&Array.isArray(cached.events)){saveArchive(cached.events);lastUpdated=cached.savedAt?new Date(cached.savedAt):null;}else events=archive;}catch(_){}}if(events.length){setStatus('CACHED · OFFLINE','error');$('ofiFeedNotice').className='ofi-feed-notice error';$('ofiFeedNotice').innerHTML='<strong>Live refresh unavailable.</strong> Showing the last successfully downloaded calendar. Reconnect to the internet and refresh to receive schedule changes and actual releases.';render();}else{setStatus('FEED UNAVAILABLE','error');$('ofiFeedNotice').className='ofi-feed-notice error';$('ofiFeedNotice').innerHTML='<strong>Could not connect to the economic calendar.</strong> Check your internet connection and tap Refresh calendar. No events have been invented or filled in.';$('ofiEventsList').innerHTML='<div class="ofi-empty">Live calendar is temporarily unavailable. Please retry when online.</div>';}}finally{loading=false;if(btn){btn.disabled=false;btn.textContent='↻ Refresh calendar';}}}
- function init(){if(!$('ofiFundamentalCalendar'))return;['ofiCurrencyFilter','ofiImpactFilter','ofiTimeFilter'].forEach(id=>$(id).addEventListener('change',render));$('ofiRefreshButton').addEventListener('click',refresh);
+ function init(){if(!$('ofiFundamentalCalendar'))return;['ofiCurrencyFilter','ofiImpactFilter','ofiTimeFilter','ofiPriorityOnly'].forEach(id=>$(id).addEventListener('change',render));$('ofiEventSearch').addEventListener('input',render);$('ofiRefreshButton').addEventListener('click',refresh);
   const bell=$('ofiBellButton'),panel=$('ofiNotificationPanel'),close=$('ofiBellClose');
   if(bell&&panel)bell.addEventListener('click',()=>{panel.hidden=!panel.hidden;bell.setAttribute('aria-expanded',String(!panel.hidden));});
   if(close&&panel&&bell)close.addEventListener('click',()=>{panel.hidden=true;bell.setAttribute('aria-expanded','false');bell.focus();});
@@ -13972,6 +13966,78 @@ window.addEventListener('focus',applyAccess);
 })();
 </script>
 <script src="./ochi-backup-engine.js" defer></script>
+
+<script id="ochi-workspace-order-controller">
+(function(){
+  'use strict';
+  const order=[
+    'dashboard','tradeEntry','history','calendarSection',
+    'ofiFundamentalCalendar','ochiMarketTerminal','charts',
+    'advancedEquityAnalytics','setupIntelligenceSection',
+    'sessionTimeIntelligence','reports','riskEngine','intelligence',
+    'disciplineTraderScore','tradeManagementLab','ochiFullBackupSection'
+  ];
+  function arrangeWorkspace(){
+    const main=document.querySelector('main.container');
+    const hero=main&&main.querySelector('.hero');
+    if(!main||!hero)return;
+    const fragment=document.createDocumentFragment();
+    const moved=[];
+    const orderedIds=new Set(order);
+    /* Find the first element after the hero that is NOT itself going to move.
+       This keeps insertBefore's reference attached to main and avoids a
+       NotFoundError when the first existing section is a menu target. */
+    let anchor=hero.nextElementSibling;
+    while(anchor&&orderedIds.has(anchor.id))anchor=anchor.nextElementSibling;
+    order.forEach(id=>{
+      const section=document.getElementById(id);
+      if(section&&section.tagName==='SECTION'){
+        fragment.appendChild(section);
+        moved.push(id);
+      }
+    });
+    /* Place the complete ordered workspace immediately after the hero,
+       ahead of legacy/support panels that are not part of the main menu. */
+    main.insertBefore(fragment,anchor||null);
+    const trade=document.getElementById('tradeEntry');
+    const evidence=document.getElementById('evidenceLab');
+    if(trade&&evidence&&trade.parentElement===main){
+      trade.insertAdjacentElement('afterend',evidence);
+    }
+    document.documentElement.setAttribute('data-ochi-workspace-order','v2');
+    window.OCHI_WORKSPACE_ORDER={version:2,arranged:moved};
+  }
+  function updateWorkspaceHeading(id){
+    const section=document.getElementById(id);
+    const heading=section&&section.querySelector('h1,h2,h3');
+    const title=document.querySelector('.ochi-topbar-heading strong');
+    const subtitle=document.querySelector('.ochi-topbar-heading small');
+    if(title&&heading){
+      title.textContent=(heading.textContent||'').trim();
+      if(subtitle)subtitle.textContent='Workspace · '+title.textContent;
+    }
+  }
+  function bindWorkspaceHeading(){
+    document.querySelectorAll('.ochi-nav-link[href^="#"]').forEach(link=>{
+      link.addEventListener('click',()=>{
+        updateWorkspaceHeading((link.getAttribute('href')||'').slice(1));
+      });
+    });
+    if('IntersectionObserver' in window){
+      const targets=order.map(id=>document.getElementById(id)).filter(Boolean);
+      const observer=new IntersectionObserver(entries=>{
+        entries.forEach(entry=>{
+          if(entry.isIntersecting)updateWorkspaceHeading(entry.target.id);
+        });
+      },{rootMargin:'-18% 0px -68% 0px',threshold:0});
+      targets.forEach(section=>observer.observe(section));
+    }
+  }
+  function init(){arrangeWorkspace();bindWorkspaceHeading();}
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});
+  else init();
+})();
+</script>
 </body>
 </html>
 
