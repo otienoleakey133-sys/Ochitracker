@@ -14026,6 +14026,12 @@ window.addEventListener('focus',applyAccess);
     if(!main||!hero)return;
     const fragment=document.createDocumentFragment();
     const moved=[];
+    const orderedIds=new Set(order);
+    /* Find the first element after the hero that is NOT itself going to move.
+       This keeps insertBefore's reference attached to main and avoids a
+       NotFoundError when the first existing section is a menu target. */
+    let anchor=hero.nextElementSibling;
+    while(anchor&&orderedIds.has(anchor.id))anchor=anchor.nextElementSibling;
     order.forEach(id=>{
       const section=document.getElementById(id);
       if(section&&section.tagName==='SECTION'){
@@ -14035,7 +14041,6 @@ window.addEventListener('focus',applyAccess);
     });
     /* Place the complete ordered workspace immediately after the hero,
        ahead of legacy/support panels that are not part of the main menu. */
-    const anchor=hero.nextElementSibling;
     main.insertBefore(fragment,anchor||null);
     const trade=document.getElementById('tradeEntry');
     const evidence=document.getElementById('evidenceLab');
