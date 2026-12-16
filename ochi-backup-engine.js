@@ -5,6 +5,27 @@
 (function(){
 "use strict";
 const VERSION="1.0.0";
+const OWNER_ID="fcad588e-c1fe-4656-b2ee-bea2ff5b5c3d";
+const APP="OchiTracker";
+const KEYS={trades:"ochiTrades",risk:"ochiRiskSettings",reports:"ochiReportHistory"};
+const $=id=>document.getElementById(id);
+const status=(message,isError=false)=>{
+ const el=$("ochiIndependentBackupStatus");
+ if(el){el.textContent=message;el.style.borderColor=isError?"#d9534f":"rgba(64,216,255,.3)";}
+};
+const owner=()=>{
+ try{
+  const a=typeof window.getOchiAuthUser==="function"?window.getOchiAuthUser():null;
+  return !!(a&&a.userId===OWNER_ID&&!window.OCHI_VIEWER_MODE);
+ }catch(_){return false;}
+}; OchiTracker Independent Backup Engine — Stage 1
+ * Additive, owner-only local application package. No cloud writes.
+ * Package is integrity-checked, not encrypted in this release.
+ */
+(function(){
+"use strict";
+const VERSION="1.0.0";
+const OWNER_ID="fcad588e-c1fe-4656-b2ee-bea2ff5b5c3d";
 const APP="OchiTracker";
 const KEYS={trades:"ochiTrades",risk:"ochiRiskSettings",reports:"ochiReportHistory"};
 const $=id=>document.getElementById(id);
@@ -132,8 +153,8 @@ async function verifyFile(){
  }
  const failed=results.filter(x=>!x.ok);
  const countCheck=JSON.stringify(m.counts)===JSON.stringify(envelope.payload.counts);
- if(failed.length||!countCheck)throw new Error("Verification FAILED. "+failed.map(x=>x.name).join(", ")+" checksum mismatch. Counts match: "+countCheck+". Do not restore this file.");
- status("VERIFIED: all "+results.length+" dataset checksums match and record counts agree. Created: "+new Date(envelope.payload.createdAt).toLocaleString()+". This confirms file integrity, not cloud completeness or restore readiness.");
+ if(failed.length||!countCheck)throw new Error("Verification FAILED. "+failed.map(x=>x.name).join(", ")+" checksum mismatch. Counts match: "+countCheck+". Package checksum matches: "+packageCheck+". Do not restore this file.");
+ status("VERIFIED: all "+results.length+ " dataset checksums match, record counts agree and package checksum matches. Created: "+new Date(envelope.payload.createdAt).toLocaleString()+". This confirms file integrity, not cloud completeness or restore readiness.");
  return true;
 }
 window.createOchiIndependentBackup=()=>create().catch(e=>{console.error(e);status("Backup failed: "+(e.message||e),true);alert("OchiTracker backup failed: "+(e.message||e));});
