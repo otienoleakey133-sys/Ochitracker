@@ -2899,6 +2899,103 @@ table tbody tr:hover{background:rgba(215,181,109,.035)}
   *,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important}
 }
 </style>
+<style id="ochi-executive-upgrade-728">
+/* OchiTracker 7.28 — unified executive terminal finish. Presentation only. */
+:root{
+  --ot-ui-gold:#d7b56d;
+  --ot-ui-gold-soft:rgba(215,181,109,.13);
+  --ot-ui-line:rgba(125,157,198,.18);
+  --ot-ui-panel:linear-gradient(150deg,rgba(15,29,49,.97),rgba(7,15,28,.98));
+}
+html{scroll-behavior:smooth}
+body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+.ochi-terminal-topbar{
+  border:1px solid var(--ot-ui-line);
+  border-top:0;
+  border-radius:0 0 16px 16px;
+  background:linear-gradient(110deg,rgba(9,19,34,.97),rgba(10,22,39,.94));
+  box-shadow:0 12px 28px rgba(0,0,0,.16);
+  backdrop-filter:blur(14px);
+}
+.ochi-nav-link{position:relative;min-height:41px;letter-spacing:.08px}
+.ochi-nav-link.active{border-color:rgba(87,165,255,.28);box-shadow:inset 2px 0 0 var(--ot-ui-gold)}
+.ochi-nav-link:focus-visible{outline:2px solid var(--ot-ui-gold)!important;outline-offset:2px}
+main.container>section{
+  border-color:var(--ot-ui-line);
+  border-radius:16px;
+  box-shadow:0 12px 30px rgba(0,0,0,.12);
+}
+.section-heading{gap:14px;margin-bottom:17px}
+.section-title{min-width:0;gap:11px}
+.section-icon{
+  width:36px;height:36px;min-width:36px;display:grid;place-items:center;
+  border:1px solid rgba(215,181,109,.2);border-radius:11px;
+  background:linear-gradient(145deg,rgba(215,181,109,.12),rgba(87,165,255,.07));
+}
+.section-title h2{font-size:clamp(16px,1.7vw,20px);font-weight:820;letter-spacing:-.35px}
+.section-description{max-width:780px;line-height:1.6}
+.card,.analytics-card,.equity-analytics-card,.chart-card{
+  border-color:var(--ot-ui-line);
+  background:var(--ot-ui-panel);
+  box-shadow:0 8px 22px rgba(0,0,0,.13);
+}
+.card{border-radius:13px}
+.card:before{background:linear-gradient(90deg,var(--ot-ui-gold),#55d8ff);width:42px;opacity:.72}
+.card-label{letter-spacing:.035em}
+.card-value,.big-number{font-variant-numeric:tabular-nums}
+.form-block{border-color:var(--ot-ui-line);background:linear-gradient(145deg,rgba(11,24,41,.94),rgba(7,16,29,.96))}
+.field label{font-size:11px;font-weight:750;letter-spacing:.02em;color:#a9bad0}
+input,select,textarea{
+  min-height:42px;border:1px solid rgba(125,157,198,.23)!important;
+  border-radius:9px!important;background:rgba(4,12,23,.72)!important;
+  color:#edf4fc!important;
+}
+textarea{min-height:90px}
+input:hover,select:hover,textarea:hover{border-color:rgba(215,181,109,.34)!important}
+input:focus,select:focus,textarea:focus{
+  border-color:rgba(215,181,109,.66)!important;
+  box-shadow:0 0 0 3px rgba(215,181,109,.09)!important;
+}
+button,.btn,.action-btn{
+  min-height:40px;border-radius:9px;font-weight:720;
+  transition:transform .16s ease,filter .16s ease,box-shadow .16s ease;
+}
+button:not(:disabled):hover,.btn:not(:disabled):hover,.action-btn:not(:disabled):hover{
+  filter:brightness(1.08);box-shadow:0 5px 14px rgba(0,0,0,.15)
+}
+button:active,.btn:active,.action-btn:active{transform:translateY(1px)}
+.table-wrap,.table-container{border:1px solid var(--ot-ui-line);border-radius:11px;overflow-x:auto}
+table{border-collapse:separate;border-spacing:0}
+table thead th{background:#0b192a;color:#d8c18d}
+table tbody tr:nth-child(even){background:rgba(255,255,255,.012)}
+table tbody tr:hover{background:rgba(87,165,255,.055)}
+td,th{font-variant-numeric:tabular-nums}
+.info-box{border-color:var(--ot-ui-line);border-radius:11px;line-height:1.6}
+.empty-state{border:1px dashed var(--ot-ui-line);border-radius:13px;background:rgba(8,19,33,.45)}
+@media(max-width:900px){
+  .ochi-terminal-topbar{margin:0 0 12px;padding:13px 14px;border-radius:0 0 13px 13px;gap:12px}
+  .ochi-topbar-heading strong{font-size:19px}
+  .ochi-topbar-actions{gap:8px;flex-wrap:wrap;justify-content:flex-end}
+  main.container>section{border-radius:13px}
+  .section-heading{align-items:flex-start}
+}
+@media(max-width:620px){
+  .ochi-terminal-topbar{align-items:flex-start;flex-direction:column}
+  .ochi-topbar-actions{width:100%;justify-content:space-between}
+  .ochi-topbar-heading small{line-height:1.45}
+  .section-title{align-items:flex-start}
+  .section-description{font-size:11px}
+  .form-grid,.two-col,.three-col{grid-template-columns:minmax(0,1fr)!important}
+  .button-row{gap:8px}
+  .button-row button{flex:1 1 140px}
+  .card{padding:13px}
+  th,td{padding:10px 8px;font-size:11px}
+}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{transition:none!important;animation:none!important}
+}
+</style>
 </head>
 <body>
 <div id="ochiAuthGate" role="dialog" aria-modal="true" aria-labelledby="ochiGateTitle">
