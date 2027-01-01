@@ -9091,8 +9091,14 @@ function closeTradeManagement(){
 function saveTradeManagement(){
   if(activeTradeManagementId===null) return;
 
-  const trade=trades.find(t=>String(t.id)===String(activeTradeManagementId));
-  if(!trade) return;
+  const tradeIndex=trades.findIndex(t=>String(t.id)===String(activeTradeManagementId));
+  if(tradeIndex<0){
+    alert("This trade is no longer available in the journal. Reload the history before trying again.");
+    return;
+  }
+
+  const trade=trades[tradeIndex];
+  const previousTrade={...trade};
 
   trade.managementStatus="Reviewed";
   trade.exitType=document.getElementById("tmExitType").value;
@@ -9109,7 +9115,21 @@ function saveTradeManagement(){
   trade.managementNotes=document.getElementById("tmNotes").value.trim();
   trade.managementUpdatedAt=new Date().toISOString();
 
-  saveTrades();
+  let saved=false;
+  try{
+    saved=saveTrades()===true;
+  }catch(error){
+    console.error("OchiTracker trade-management save failed:",error);
+  }
+
+  if(!saved){
+    trades[tradeIndex]=previousTrade;
+    renderTradeHistory();
+    renderTradeManagementSummary();
+    alert("Trade management was not saved. The previous journal record has been restored. Export a backup and resolve browser storage before trying again.");
+    return;
+  }
+
   renderTradeHistory();
   renderTradeManagementSummary();
   closeTradeManagement();
