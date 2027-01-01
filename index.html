@@ -9283,28 +9283,84 @@ window.OCHI_TRADE_HISTORY=Object.freeze({
 
 function deleteTrade(id){
 
-  const ok=
-    confirm(
-      "Delete this trade? This action cannot be undone unless you have a backup."
-    );
+  /* Resolve the target before asking for confirmation. A stale or invalid
+     action must never turn into a successful-looking no-op deletion. */
+  const target=trades.find(t=>String(t.id)===String(id));
 
-  if(!ok){
-
-    return;
-
+  if(!target){
+    if(typeof setOchiSyncMessage==="function"){
+      setOchiSyncMessage(
+        "DELETE NOT COMPLETED · This trade could not be found in the current journal. Refresh the history before trying again.",
+        true
+      );
+    }
+    return false;
   }
 
-  trades=
-    trades.filter(
-      t=>
-        String(t.id)!==
-        String(id)
+  const label=[
+    target.pair||target.symbol||"Unnamed instrument",
+    target.date||"Date not recorded",
+    target.result||"Outcome not recorded"
+  ].join(" · ");
+
+  const ok=confirm(
+    "Delete this trade?\n\n"+label+
+    "\n\nThe deletion will be kept only if this device successfully saves the updated journal. Keep a separate backup for recovery."
+  );
+
+  if(!ok)return false;
+
+  /* Keep an in-memory rollback copy. If local persistence fails (for example,
+     quota exhaustion), restore the exact previous journal and do not render
+     the deletion as if it had succeeded. */
+  const previousTrades=trades;
+  const nextTrades=trades.filter(t=>String(t.id)!==String(id));
+
+  if(nextTrades.length===previousTrades.length){
+    if(typeof setOchiSyncMessage==="function"){
+      setOchiSyncMessage("DELETE NOT COMPLETED · No matching trade was removed.",true);
+    }
+    return false;
+  }
+
+  trades=nextTrades;
+
+  let saved=false;
+  try{
+    saved=saveTrades()===true;
+  }catch(error){
+    console.error("OchiTracker trade deletion save failed:",error);
+    saved=false;
+  }
+
+  if(!saved){
+    trades=previousTrades;
+    if(typeof setOchiSyncMessage==="function"){
+      setOchiSyncMessage(
+        "DELETE NOT SAVED · The trade has been restored in the workspace because local storage rejected the change. Do not close or clear this page until storage is checked.",
+        true
+      );
+    }
+    try{renderEverything();}catch(renderError){
+      console.warn("OchiTracker could not refresh after a rolled-back deletion:",renderError);
+    }
+    return false;
+  }
+
+  try{
+    renderEverything();
+  }catch(renderError){
+    console.warn("OchiTracker could not refresh after a saved deletion:",renderError);
+  }
+
+  if(typeof setOchiSyncMessage==="function"){
+    setOchiSyncMessage(
+      "TRADE DELETED FROM THIS DEVICE · Cloud synchronisation will process the saved change when the authenticated connection is available.",
+      false
     );
+  }
 
-  saveTrades();
-
-  renderEverything();
-
+  return true;
 }
 
 
